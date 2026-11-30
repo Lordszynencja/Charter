@@ -56,21 +56,22 @@ public class TickPlayer {
 	}
 
 	public synchronized void nextTime(double t) {
-		if (line == null) {
+		final ISoundLine lineTmp = line;
+		if (lineTmp == null) {
 			return;
 		}
 
-		t += +bufferedMs / 1000.0;
+		t += bufferedMs / 1000.0;
 		if (nextSoundTime == null || nextSoundTime > t) {
-			while (line.wantsMoreData()) {
-				line.write(new byte[32]);
+			while (!lineTmp.stopped() && lineTmp.wantsMoreData()) {
+				lineTmp.write(new byte[32]);
 			}
 
 			return;
 		}
 
 		if (on) {
-			line.write(tick.withVolume((float) (AudioConfig.getSfxVolumeWithMute() * 0.5)).data);
+			lineTmp.write(tick.withVolume((float) (AudioConfig.getSfxVolumeWithMute() * 0.5)).data);
 		}
 
 		nextSoundId++;

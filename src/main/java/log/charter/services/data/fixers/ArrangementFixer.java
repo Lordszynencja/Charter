@@ -174,7 +174,7 @@ public class ArrangementFixer {
 				level.sounds.set(i, sound.asNote(arrangement.chordTemplates));
 			}
 
-			level.handShapes.removeIf(handShape -> handShape.templateId == templateId);
+			level.handShapes.removeIf(handShape -> handShape.templateId == null || handShape.templateId == templateId);
 		}
 	}
 
@@ -648,6 +648,8 @@ public class ArrangementFixer {
 		level.sounds.removeIf(sound -> sound.isChord() //
 				&& (sound.chord().templateId() >= arrangement.chordTemplates.size()//
 						|| sound.chord().chordNotes.isEmpty()));
+
+		level.handShapes.removeIf(handShape -> handShape.templateId == null);
 
 		removeDuplicatesFractional(level.fhps);
 		removeDuplicatesFractional(level.sounds);
