@@ -19,7 +19,7 @@ public class UnusedChordTemplatesRemover {
 			}
 
 			for (final HandShape handShape : level.handShapes) {
-				if (handShape.templateId == templateId) {
+				if (handShape.templateId != null && handShape.templateId == templateId) {
 					return true;
 				}
 			}
