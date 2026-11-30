@@ -32,7 +32,7 @@ public class TickPlayer {
 		this.beatsSupplier = beatsSupplier;
 	}
 
-	private void setNextSoundForTime(final double t) {
+	private synchronized void setNextSoundForTime(final double t) {
 		final ImmutableBeatsMap beats = beatsSupplier.get();
 		final Comparator<IVirtualConstantPosition> comparator = IVirtualConstantPosition.comparator(beats);
 		nextSoundId = firstAfter(positionsSupplier.get(), new Position(t), comparator).findId();
@@ -49,13 +49,13 @@ public class TickPlayer {
 		}
 	}
 
-	public void start(final double t) {
+	public synchronized void start(final double t) {
 		closeLineIfNeeded();
 		line = SoundSystem.getCurrentSoundSystem().getNewLine(tick.format);
 		setNextSoundForTime(t + bufferedMs / 1000.0);
 	}
 
-	public void nextTime(double t) {
+	public synchronized void nextTime(double t) {
 		if (line == null) {
 			return;
 		}
@@ -90,11 +90,11 @@ public class TickPlayer {
 		}
 	}
 
-	public void reset(final double t) {
+	public synchronized void reset(final double t) {
 		setNextSoundForTime(t);
 	}
 
-	public void stop() {
+	public synchronized void stop() {
 		closeLineIfNeeded();
 		nextSoundId = null;
 		nextSoundTime = null;
