@@ -1,6 +1,7 @@
 package log.charter.services.audio;
 
 import static log.charter.data.config.values.AudioConfig.bufferedMs;
+import static log.charter.data.config.values.AudioConfig.delay;
 import static log.charter.util.CollectionUtils.firstAfter;
 
 import java.util.Comparator;
@@ -35,7 +36,7 @@ public class TickPlayer {
 	private synchronized void setNextSoundForTime(final double t) {
 		final ImmutableBeatsMap beats = beatsSupplier.get();
 		final Comparator<IVirtualConstantPosition> comparator = IVirtualConstantPosition.comparator(beats);
-		nextSoundId = firstAfter(positionsSupplier.get(), new Position(t), comparator).findId();
+		nextSoundId = firstAfter(positionsSupplier.get(), new Position(t + bufferedMs + delay), comparator).findId();
 		if (nextSoundId != null) {
 			nextSoundTime = positionsSupplier.get().get(nextSoundId).toPosition(beats).position();
 		}
@@ -52,7 +53,7 @@ public class TickPlayer {
 	public synchronized void start(final double t) {
 		closeLineIfNeeded();
 		line = SoundSystem.getCurrentSoundSystem().getNewLine(tick.format);
-		setNextSoundForTime(t + bufferedMs / 1000.0);
+		setNextSoundForTime(t);
 	}
 
 	public synchronized void nextTime(double t) {
@@ -61,7 +62,7 @@ public class TickPlayer {
 			return;
 		}
 
-		t += bufferedMs / 1000.0;
+		t += bufferedMs + delay;
 		if (nextSoundTime == null || nextSoundTime > t) {
 			while (!lineTmp.stopped() && lineTmp.wantsMoreData()) {
 				lineTmp.write(new byte[32]);
