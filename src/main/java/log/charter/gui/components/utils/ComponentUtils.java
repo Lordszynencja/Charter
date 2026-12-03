@@ -42,7 +42,7 @@ public class ComponentUtils {
 			return switch (result) {
 				case JOptionPane.YES_OPTION -> ConfirmAnswer.YES;
 				case JOptionPane.NO_OPTION -> ConfirmAnswer.NO;
-				case JOptionPane.CANCEL_OPTION -> ConfirmAnswer.NO;
+				case JOptionPane.CANCEL_OPTION -> ConfirmAnswer.CANCEL;
 				default -> ConfirmAnswer.EXIT;
 			};
 		}

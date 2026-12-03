@@ -26,7 +26,9 @@ public class ChartPanelColors {
 
 		BASE_DARK_TEXT(78, 81, 87), //
 		BASE_TEXT(255, 255, 255), //
-		BASE_TEXT_INPUT(255, 255, 255),
+		BASE_TEXT_ERROR(255, 0, 0), //
+		BASE_TEXT_INPUT(255, 255, 255), //
+		BASE_TEXT_WARNING(255, 255, 0), //
 
 		BASE_BG_INPUT(14, 15, 17), //
 		BASE_HIGHLIGHT(53, 116, 240), //

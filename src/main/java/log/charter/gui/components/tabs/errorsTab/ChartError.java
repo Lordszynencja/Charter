@@ -6,6 +6,12 @@ import log.charter.gui.components.tabs.errorsTab.ChartPositionGenerator.ChartPos
 public class ChartError {
 	public enum ChartErrorSeverity {
 		WARNING, ERROR;
+
+		public final Label label;
+
+		private ChartErrorSeverity() {
+			label = Label.valueOf("SEVERITY_" + name());
+		}
 	}
 
 	public final String message;
@@ -29,5 +35,4 @@ public class ChartError {
 		this.severity = severity;
 		this.position = position;
 	}
-
 }

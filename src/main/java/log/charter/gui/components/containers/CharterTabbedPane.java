@@ -49,7 +49,7 @@ public class CharterTabbedPane extends JTabbedPane implements ComponentListener 
 			textColorOverride = override;
 		}
 
-		public void clearTextColorOVerride() {
+		public void clearTextColorOverride() {
 			textColorOverride = null;
 		}
 	}

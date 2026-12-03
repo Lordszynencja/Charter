@@ -8,11 +8,11 @@ import java.util.List;
 
 public class ChordNameAdder {
 	public static String min = "m";
-	public static String maj = "Δ";
+	public static String maj = "Maj";
 	public static String dim = "°";
-	public static String add = "add";
 	public static String aug = "aug";
 	public static String sus = "sus";
+	public static String add = "add";
 
 	static interface ChordTypeChecker {
 		boolean check(final int root, final List<Integer> notes);
