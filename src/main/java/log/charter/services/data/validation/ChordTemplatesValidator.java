@@ -13,11 +13,30 @@ import log.charter.data.song.notes.Chord;
 import log.charter.data.song.notes.ChordNote;
 import log.charter.data.song.notes.ChordOrNote;
 import log.charter.gui.components.tabs.errorsTab.ChartError;
+import log.charter.gui.components.tabs.errorsTab.ChartError.ChartErrorSeverity;
 import log.charter.gui.components.tabs.errorsTab.ChartPositionGenerator;
 import log.charter.gui.components.tabs.errorsTab.ChartPositionGenerator.ChartPosition;
 import log.charter.gui.components.tabs.errorsTab.ErrorsTab;
 
 public class ChordTemplatesValidator {
+	private static final String chordNameRegex;
+	private static final String tmpChordNameRegex;
+
+	static {
+		final String note = "([A-G][#b]{0,2})";
+		final String extension = "(?:Maj|M|maj|m|#|b)?(?:[2-7]|9|11|13)";
+		final String symbol = "(?:Maj|M|maj|Δ|min|m|-|dim|°|aug|sus|add|\\/|\\(|\\)|\\,)";
+		final String mainExtensions = "(\\(?" + extension + "(?:," + extension + ")*\\)?)?";
+		final String qualityRegex = "(M|Maj|maj|Δ|min|m|-|dim|°|aug|sus2|sus4|sus)?";
+		final String alterationsRegex = "((?:add|sus)[2469]|[#b](?:5|9|11|13))?";
+		final String slashRegex = "(\\/" + note + ")?";
+
+		chordNameRegex = note + mainExtensions + qualityRegex + alterationsRegex + slashRegex;
+		tmpChordNameRegex = "(?:" + note + "|" + extension + "|" + symbol + ")*";
+		System.out.println("Proper chord name regex:" + chordNameRegex);
+		System.out.println("Temporary chord name regex:" + tmpChordNameRegex);
+	}
+
 	private static class ChordWithPosition {
 		public final ChartPosition position;
 		public final int levelId;
@@ -135,6 +154,25 @@ public class ChordTemplatesValidator {
 		}
 	}
 
+	private void addWarningToTemplate(final int templateId, final List<ChordWithPosition> chords, final String error) {
+		final ChartPosition position = chords.get(0).position.chordTemplate(templateId).build();
+
+		errorsTab.addError(new ChartError(error, ChartErrorSeverity.WARNING, position));
+	}
+
+	private void validateChordName(final int templateId, final List<ChordWithPosition> validateableChords,
+			final ChordTemplate chordTemplate) {
+		final String chordName = chordTemplate.chordName;
+
+		if (chordName == null || chordName.isEmpty()) {
+			return;
+		}
+
+		if (!chordName.matches(tmpChordNameRegex)) {
+			addWarningToTemplate(templateId, validateableChords, Label.CHORD_NAME_INCORRECT.format(chordName));
+		}
+	}
+
 	public void validate(final int arrangementId, final Arrangement arrangement) {
 		final Map<Integer, List<ChordWithPosition>> chordsByTemplates = groupChordsByTemplates(arrangementId,
 				arrangement);
@@ -148,16 +186,15 @@ public class ChordTemplatesValidator {
 
 			final ChordTemplate chordTemplate = arrangement.chordTemplates.get(templateId);
 			final List<String> errors = validateChordTemplate(arrangementId, arrangement, arrangementId, chordTemplate);
-			if (errors.isEmpty()) {
-				return;
+			if (!errors.isEmpty()) {
+				if (validateableChords.size() == chordInfos.size()) {
+					addErrorsToTemplate(templateId, validateableChords, errors);
+				} else {
+					addErrorsToEveryChord(validateableChords, errors);
+				}
 			}
 
-			if (validateableChords.size() == chordInfos.size()) {
-				addErrorsToTemplate(templateId, validateableChords, errors);
-				return;
-			}
-
-			addErrorsToEveryChord(validateableChords, errors);
+			validateChordName(templateId, validateableChords, chordTemplate);
 		});
 	}
 }

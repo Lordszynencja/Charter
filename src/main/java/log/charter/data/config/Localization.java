@@ -94,6 +94,8 @@ public class Localization {
 		CHART_TEXT_HEIGHT("Chart text height"), //
 		CHARTER_WIKI("Charter wiki"), //
 		CHOOSE_COLOR_FOR("Choose color for %s"), //
+		CHORD_NAME_INCORRECT(
+				"Chord name %s seems to be incorrect or use symbols not allowed in the game (like M instead of Maj)"), //
 		CHORD_WITH_NOTE_TAILS("Chord with note tails without any techniques"), //
 		CHORD_WITH_SPLIT_AND_ONLY_BOX("Chord has both Split and Only box flags marked"), //
 		CLONE_ARRANGEMENT("Clone arrangement"), //
@@ -376,6 +378,8 @@ public class Localization {
 		SETTING_SILENCE_WITHOUT_TEMPO_SET("Setting silence without tempo set"), //
 		SETTING_SILENCE_WITHOUT_TEMPO_SET_MESSAGE(
 				"The tempo map seems to have default BPM and no edits, the generated beats will have the same BPM as the current first beat.\nAre you sure the song starts at 120 BPM?"), //
+		SEVERITY_ERROR("Error!"), //
+		SEVERITY_WARNING("Warning"), //
 		SHORTCUTS_SET_CHARTER_DEFAULT("Charter default"), //
 		SHORTCUTS_SET_CURRENT("Current"), //
 		SHORTCUTS_SET_EOF_DEFAULT("EoF default"), //

@@ -7,8 +7,16 @@ import com.thoughtworks.xstream.io.HierarchicalStreamReader;
 import com.thoughtworks.xstream.io.HierarchicalStreamWriter;
 
 import log.charter.io.rs.xml.song.ArrangementChordTemplate;
+import log.charter.util.chordRecognition.ChordNameAdder;
 
 public class ArrangementChordTemplateConverter implements Converter {
+	private static String convertChordName(final String chordName) {
+		return chordName.replaceAll("(Maj|maj|M|Δ)", "Maj")//
+				.replaceAll("(min|m|-)", "m")//
+				.replaceAll("dim", ChordNameAdder.dim)//
+				.replaceAll("\\+", ChordNameAdder.aug);
+	}
+
 	@SuppressWarnings("rawtypes")
 	@Override
 	public boolean canConvert(final Class type) {
@@ -18,7 +26,7 @@ public class ArrangementChordTemplateConverter implements Converter {
 	@Override
 	public void marshal(final Object source, final HierarchicalStreamWriter writer, final MarshallingContext context) {
 		final ArrangementChordTemplate chordTemplate = (ArrangementChordTemplate) source;
-		writer.addAttribute("chordName", chordTemplate.chordName);
+		writer.addAttribute("chordName", convertChordName(chordTemplate.chordName));
 		writer.addAttribute("displayName", chordTemplate.displayName);
 
 		chordTemplate.fingers.forEach((string, finger) -> writer.addAttribute("finger" + string, "" + finger));

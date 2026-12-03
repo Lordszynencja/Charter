@@ -22,6 +22,7 @@ import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import log.charter.data.ChartData;
@@ -80,6 +81,7 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 	private List<ChartError> errorsBuffer = new ArrayList<>();
 	private List<ChartError> internalBuffer = new ArrayList<>();
 	private final List<ChartError> errors = new ArrayList<>();
+	private ChartErrorSeverity severity;
 
 	public ErrorsTab() {
 		super(new PaneSizesBuilder(0).build());
@@ -97,6 +99,7 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 
 	private void addColumnsToTable() {
 		tableModel.addColumn(Label.ERRORS_TAB_POSITION.label());
+		tableModel.addColumn(Label.ERRORS_TAB_SEVERITY.label());
 		tableModel.addColumn(Label.ERRORS_TAB_DESCRIPTION.label());
 	}
 
@@ -109,7 +112,8 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 
 	private void setColumnSizes() {
 		errorsTable.setRowHeight(GraphicalConfig.inputSize);
-		setColumnWidth(0, GraphicalConfig.inputSize * 15);
+		setColumnWidth(0, GraphicalConfig.inputSize * 12);
+		setColumnWidth(1, GraphicalConfig.inputSize * 4);
 		errorsTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 	}
 
@@ -134,8 +138,33 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 
 		addColumnsToTable();
 
+		final DefaultTableCellRenderer errorRenderer = new DefaultTableCellRenderer() {
+			private static final long serialVersionUID = 1L;
+			private static final String errorText = Label.SEVERITY_ERROR.label();
+			private static final String warningText = Label.SEVERITY_WARNING.label();
+
+			{
+				setHorizontalAlignment(DefaultTableCellRenderer.CENTER);
+			}
+
+			@Override
+			public void paint(final Graphics g) {
+				if (errorText.equals(getText())) {
+					setForeground(ColorLabel.BASE_TEXT_ERROR.color());
+				} else if (warningText.equals(getText())) {
+					setForeground(ColorLabel.BASE_TEXT_WARNING.color());
+				} else {
+					setForeground(ColorLabel.BASE_TEXT.color());
+				}
+
+				super.paint(g);
+			}
+		};
+
 		errorsTable = new JTable(tableModel);
 		errorsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+		errorsTable.getColumnModel().getColumn(1).setCellRenderer(errorRenderer);
+
 		setColumnSizes();
 		setTableColors();
 
@@ -168,30 +197,43 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 		errorsBuffer.add(chartError);
 	}
 
+	private void setTabSeverity() {
+		if (severity == null) {
+			tab.clearTextColorOverride();
+			tab.icon = null;
+		} else if (severity == ChartErrorSeverity.WARNING) {
+			tab.setTextColorOverride(Color.YELLOW);
+			tab.icon = warningIcon;
+		} else {
+			tab.setTextColorOverride(Color.RED);
+			tab.icon = warningIcon;
+		}
+	}
+
 	public void swapBuffer() {
+		final ChartErrorSeverity severityBefore = severity;
 		internalBuffer = errorsBuffer;
 		errorsBuffer = new ArrayList<>();
+		severity = null;
 
 		final boolean[] arrangementErrors = new boolean[chartData.songChart.arrangements.size()];
 		for (final ChartError error : internalBuffer) {
-			if (error.position.arrangementId() != null) {
+			if (error.severity == ChartErrorSeverity.ERROR && error.position.arrangementId() != null) {
 				arrangementErrors[error.position.arrangementId()] = true;
+			}
+
+			if (error.severity == ChartErrorSeverity.ERROR) {
+				severity = ChartErrorSeverity.ERROR;
+			} else if (error.severity == ChartErrorSeverity.WARNING && severity == null) {
+				severity = ChartErrorSeverity.WARNING;
 			}
 		}
 		for (int i = 0; i < arrangementErrors.length; i++) {
 			chartData.songChart.arrangements.get(i).hasErrors = arrangementErrors[i];
 		}
 
-		if (tab != null) {
-			final boolean hasErrors = internalBuffer.stream()
-					.anyMatch(error -> error.severity == ChartErrorSeverity.ERROR);
-			if (!hasErrors) {
-				tab.clearTextColorOVerride();
-				tab.icon = null;
-			} else {
-				tab.setTextColorOverride(Color.RED);
-				tab.icon = warningIcon;
-			}
+		if (tab != null && severityBefore != severity) {
+			setTabSeverity();
 		}
 	}
 
@@ -203,6 +245,7 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 		for (final ChartError chartError : internalBuffer) {
 			final Vector<Object> row = new Vector<>();
 			row.add(chartError.position.description);
+			row.add(chartError.severity.label.label());
 			row.add(chartError.message);
 
 			tableModel.addRow(row);
@@ -244,6 +287,7 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 		if (tab.icon != null) {
 			tab.icon = warningIcon;
 		}
+
 		errorsTable.setFont(errorsTable.getFont().deriveFont(GraphicalConfig.inputSize * 0.8f));
 		setColumnSizes();
 	}
