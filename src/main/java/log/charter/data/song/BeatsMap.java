@@ -542,7 +542,7 @@ public class BeatsMap {
 	}
 
 	public double findBPM(final Beat beat, final int beatId) {
-		final double distance = beats.get(beatId + 1).position() - beat.position();
+		final double distance = max(1, getBeatSafe(beatId + 1).position() - beat.position());
 		return 60_000.0 / distance;
 	}
 

@@ -21,6 +21,7 @@ import java.util.function.Consumer;
 import log.charter.data.ChartData;
 import log.charter.data.config.Localization.Label;
 import log.charter.gui.CharterFrame;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.io.Logger;
 import log.charter.io.gp.gp7.GP7PlusFileImporter;
@@ -44,6 +45,7 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 //	private GpaXmlImporter gpaXmlImporter;
 	private LRCImporter lrcImporter;
 	private MidiImporter midiImporter;
+	private PdfTab pdfTab;
 	private ProjectAudioHandler projectAudioHandler;
 	private RSXMLImporter rsXMLImporter;
 	private StemAddService stemAddService;
@@ -63,6 +65,7 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 		fileExtensionHandlers.put("mid", midiImporter::importMidi);
 		fileExtensionHandlers.put("mp3", this::handleAudio);
 		fileExtensionHandlers.put("ogg", this::handleAudio);
+		fileExtensionHandlers.put("pdf", pdfTab::setDocument);
 		fileExtensionHandlers.put("rscp", f -> existingProjectImporter.open(f.getAbsolutePath()));
 		fileExtensionHandlers.put("txt", this::handleTXT);
 		fileExtensionHandlers.put("wav", this::handleAudio);

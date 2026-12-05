@@ -87,6 +87,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	private FieldWithLabel<JCheckBox> linkNext;
 	private FieldWithLabel<JCheckBox> splitIntoNotes;
 	private FieldWithLabel<JCheckBox> onlyBox;
+	private FieldWithLabel<JCheckBox> forceNotes;
 	private FieldWithLabel<JCheckBox> ignore;
 	private FieldWithLabel<JCheckBox> passOtherNotes;
 
@@ -203,6 +204,8 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 				makeChangeForChords(Chord::splitIntoNotes));
 		onlyBox = BasicCheckboxInput.addField(parent, Label.ONLY_BOX, position, secondCheckboxRowWidth,
 				makeChangeForChords(Chord::forceNoNotes));
+		forceNotes = BasicCheckboxInput.addField(parent, Label.FORCE_NOTES, position, secondCheckboxRowWidth,
+				makeChangeForChords(Chord::forceNotes));
 		position.newRow();
 
 		ignore = BasicCheckboxInput.addField(parent, Label.IGNORE, position, firstCheckboxRowWidth,
@@ -453,6 +456,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		linkNext.setVisible(true);
 		splitIntoNotes.setVisible(true);
 		onlyBox.setVisible(true);
+		forceNotes.setVisible(true);
 		ignore.setVisible(true);
 		passOtherNotes.setVisible(true);
 		slideFret.setVisible(true);
@@ -473,6 +477,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		linkNext.setVisible(false);
 		splitIntoNotes.setVisible(false);
 		onlyBox.setVisible(false);
+		forceNotes.setVisible(false);
 		ignore.setVisible(false);
 		passOtherNotes.setVisible(false);
 		slideFret.setVisible(false);
@@ -630,6 +635,10 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 				sound -> sound.isChord() ? sound.chord().forceNoNotes : false, false);
 		onlyBox.field.setSelected(forceNoNotesValue);
 
+		final boolean forceNotesValue = getSingleValue(selected,
+				sound -> sound.isChord() ? sound.chord().forceNotes : false, true);
+		forceNotes.field.setSelected(forceNotesValue);
+
 		final boolean ignoreValue = getSingleValue(selected, sound -> sound.asGuitarSound().ignore, false);
 		ignore.field.setSelected(ignoreValue);
 
@@ -655,6 +664,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		final int l00 = inputSize * 3;
 		final int l1 = inputSize;
 		final int x1 = inputSize * 5;
+		final int x2 = inputSize * 9;
 		final int l10 = inputSize * 7 / 2;
 
 		ComponentUtils.resize(slideFret, x0, inputSize * 38 / 4, l00, l1);
@@ -668,6 +678,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 
 		ComponentUtils.resize(splitIntoNotes, x0, inputSize * 53 / 4, l00, l1);
 		ComponentUtils.resize(onlyBox, x1, inputSize * 53 / 4, l10, l1);
+		ComponentUtils.resize(forceNotes, x2, inputSize * 53 / 4, inputSize * 4, l1);
 
 		ComponentUtils.resize(ignore, x0, inputSize * 58 / 4, l00, l1);
 		ComponentUtils.resize(passOtherNotes, x1, inputSize * 58 / 4, l10, l1);

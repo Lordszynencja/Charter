@@ -65,7 +65,7 @@ public class FlacLoader {
 		return new LoadedData(streamInfo, samples);
 	}
 
-	public static AudioData load(final File file) {
+	public static AudioData load(final File file) throws Exception {
 		try {
 			final LoadedData data = loadData(file);
 
@@ -74,8 +74,7 @@ public class FlacLoader {
 			return new AudioData(data.samples, data.streamInfo.sampleRate, data.streamInfo.sampleDepth / 8);
 		} catch (final Exception e) {
 			Logger.error("Couldn't read FLAC file " + file.getName(), e);
+			throw e;
 		}
-
-		return null;
 	}
 }

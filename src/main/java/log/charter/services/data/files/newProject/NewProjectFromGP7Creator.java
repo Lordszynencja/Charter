@@ -16,6 +16,7 @@ import log.charter.io.gp.gp7.data.GPIF;
 import log.charter.services.data.files.SongFileHandler;
 import log.charter.sound.audioFormats.AudioFileMetadata;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.sound.data.AudioData.DifferentChannelAmountException;
 import log.charter.sound.data.AudioData.DifferentSampleRateException;
 import log.charter.sound.data.AudioData.DifferentSampleSizesException;
@@ -99,25 +100,26 @@ public class NewProjectFromGP7Creator {
 	}
 
 	private AudioData getAudioData(final GPIF gpif, final SongFileData songFile) {
-		AudioData musicData = AudioData.readFile(songFile.file);
-		if (musicData == null) {
+		final AudioReadingResult musicData = AudioData.readFile(songFile.file);
+		if (musicData.data == null) {
 			showPopup(charterFrame, Label.MUSIC_DATA_NOT_FOUND);
 			songFile.deleteTempFile();
 			return null;
 		}
 
-		if (songFile.fromGPIF && gpif.backingTrack.framePadding != null && gpif.backingTrack.framePadding > 0) {
-			final double offset = gpif.backingTrack.framePadding / 44100.0;
-
-			final AudioData silence = AudioGenerator.generateSilence(offset, musicData.format);
-			try {
-				musicData = silence.join(musicData);
-			} catch (DifferentSampleSizesException | DifferentChannelAmountException | DifferentSampleRateException e) {
-				Logger.error("Couldn't add silence to audio", e);
-			}
+		if (!songFile.fromGPIF || gpif.backingTrack.framePadding == null || gpif.backingTrack.framePadding <= 0) {
+			return musicData.data;
 		}
 
-		return musicData;
+		final double offset = gpif.backingTrack.framePadding / 44100.0;
+
+		final AudioData silence = AudioGenerator.generateSilence(offset, musicData.data.format);
+		try {
+			return silence.join(musicData.data);
+		} catch (DifferentSampleSizesException | DifferentChannelAmountException | DifferentSampleRateException e) {
+			Logger.error("Couldn't add silence to audio", e);
+			return null;
+		}
 	}
 
 	private void createProjectForInternal(final File gpFile) {

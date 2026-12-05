@@ -33,6 +33,7 @@ public class Chord extends GuitarSound {
 	private int templateId;
 	public boolean splitIntoNotes = false;
 	public boolean forceNoNotes = false;
+	public boolean forceNotes = false;
 	public Map<Integer, ChordNote> chordNotes = new ConcurrentHashMap<>();
 
 	public Chord(final int templateId) {
@@ -55,6 +56,7 @@ public class Chord extends GuitarSound {
 		accent = other.accent;
 		splitIntoNotes = other.splitIntoNotes;
 		forceNoNotes = other.forceNoNotes;
+		forceNotes = other.forceNotes;
 		chordNotes = map(other.chordNotes, i -> i, n -> new ChordNote(this, n));
 	}
 
@@ -173,6 +175,9 @@ public class Chord extends GuitarSound {
 		if (forceNoNotes) {
 			return ChordNotesVisibility.NONE;
 		}
+		if (forceNotes) {
+			return ChordNotesVisibility.NOTES;
+		}
 
 		final ChordNotesVisibility baseVisibility = chordNotesVisibility();
 		if (baseVisibility != ChordNotesVisibility.NONE) {
@@ -194,6 +199,10 @@ public class Chord extends GuitarSound {
 		forceNoNotes = value;
 	}
 
+	public void forceNotes(final boolean value) {
+		forceNotes = value;
+	}
+
 	@Override
 	public FractionalPosition endPosition() {
 		return chordNotes.values().stream().map(n -> n.endPosition())
@@ -211,6 +220,7 @@ public class Chord extends GuitarSound {
 				+ ", templateId=" + templateId //
 				+ ", splitIntoNotes=" + splitIntoNotes//
 				+ ", forceNoNotes=" + forceNoNotes //
+				+ ", forceNotes=" + forceNotes //
 				+ ", chordNotes=" + chordNotes //
 				+ ", accent=" + accent//
 				+ ", ignore=" + ignore //

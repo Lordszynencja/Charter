@@ -17,6 +17,7 @@ import log.charter.io.Logger;
 import log.charter.services.data.files.SongFilesBackuper;
 import log.charter.sound.SoundFileType;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.sound.data.AudioData.DifferentChannelAmountException;
 import log.charter.sound.data.AudioData.DifferentSampleRateException;
 import log.charter.sound.data.AudioData.DifferentSampleSizesException;
@@ -40,16 +41,19 @@ public class ProjectAudioHandler {
 	private int selectedStem = -1;
 
 	public void importAudio(final File file) {
-		final AudioData musicData = LoadingDialog.load(charterFrame, 1, dialog -> {
+		final AudioReadingResult musicData = LoadingDialog.load(charterFrame, 1, dialog -> {
 			dialog.setProgress(0, Label.LOADING_MUSIC_FILE);
-			final AudioData result = AudioData.readFile(file);
+			final AudioReadingResult result = AudioData.readFile(file);
 			dialog.addProgress(Label.LOADING_DONE);
 
 			return result;
 		}, "Importing audio");
 
-		if (musicData != null) {
-			changeAudio(musicData);
+		if (musicData.data != null) {
+			changeAudio(musicData.data);
+		} else {
+			ComponentUtils.showPopup(charterFrame, Label.COULDNT_LOAD_AUDIO, file.getPath(),
+					musicData.exception.getLocalizedMessage());
 		}
 	}
 
@@ -87,13 +91,14 @@ public class ProjectAudioHandler {
 			for (int i = 0; i < songStems.size(); i++) {
 				dialog.setProgress(i, Label.LOADING_STEM.format(i));
 				final Stem stem = songStems.get(i);
-				AudioData stemAudioData = AudioData.readFile(new File(stem.getPath(chartData)));
-				if (stemAudioData == null) {
-					ComponentUtils.showPopup(charterFrame, Label.COULDNT_LOAD_AUDIO, stem.getPath(chartData));
-					stemAudioData = AudioGenerator.generateEmpty(0);
+				final AudioReadingResult stemAudioData = AudioData.readFile(new File(stem.getPath(chartData)));
+				if (stemAudioData.data == null) {
+					ComponentUtils.showPopup(charterFrame, Label.COULDNT_LOAD_AUDIO, stem.getPath(chartData),
+							stemAudioData.exception.getLocalizedMessage());
+					return;
 				}
 
-				stems.add(addOffsetForAudio(stem.offset, stemAudioData));
+				stems.add(addOffsetForAudio(stem.offset, stemAudioData.data));
 			}
 			dialog.addProgress(Label.LOADING_DONE);
 		}, "Loading stems");

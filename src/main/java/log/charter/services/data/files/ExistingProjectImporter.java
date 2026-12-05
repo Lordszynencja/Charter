@@ -22,6 +22,7 @@ import log.charter.services.audio.AudioHandler;
 import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.data.ProjectAudioHandler;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.sound.utils.AudioGenerator;
 
 public class ExistingProjectImporter {
@@ -60,13 +61,14 @@ public class ExistingProjectImporter {
 	}
 
 	private AudioData loadMusicData(final ChartProject project, final String dir) {
-		final AudioData musicData = AudioData.readFile(new File(dir, project.musicFileName));
-		if (musicData == null) {
-			showPopup(charterFrame, Label.WRONG_MUSIC_FILE, project.musicFileName);
+		final AudioReadingResult musicData = AudioData.readFile(new File(dir, project.musicFileName));
+		if (musicData.data == null) {
+			showPopup(charterFrame, Label.WRONG_MUSIC_FILE, project.musicFileName,
+					musicData.exception.getLocalizedMessage());
 			return AudioGenerator.generateEmpty(0);
 		}
 
-		return musicData;
+		return musicData.data;
 	}
 
 	private void openInternal(final LoadingDialog loadingDialog, final String path) {

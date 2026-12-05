@@ -117,7 +117,7 @@ public class Localization {
 		COULDNT_IMPORT_GP5("Couldn't properly import Guitar Pro 3/4/5 file"), //
 		COULDNT_IMPORT_GP7("Couldn't properly import Guitar Pro 7/8 file"), //
 		COULDNT_IMPORT_MIDI("Couldn't properly import %s"), //
-		COULDNT_LOAD_AUDIO("Couldn't load audio from %s"), //
+		COULDNT_LOAD_AUDIO("Couldn't load audio from %s, reason: %s"), //
 		COULDNT_PAN_AUDIO("Couldn't pan audio: %s"), //
 		COULDNT_READ_TXT("Couldn't import file %s, unrecognized format"), //
 		COULDNT_RUN_UPDATE_SCRIPT(
@@ -462,6 +462,7 @@ public class Localization {
 		TAB_CHORD_TEMPLATES_EDITOR("Chord templates"), //
 		TAB_ERRORS("Errors"), //
 		TAB_HELP("Help"), //
+		TAB_PDF("PDF"), //
 		TAB_QUICK_EDIT("Quick edit"), //
 		TAB_TEXT("Text"), //
 		TAP_ON_FRET_ZERO("Tap on fret zero"), //
@@ -682,6 +683,7 @@ public class Localization {
 		LINK_NEXT("Link next"), //
 		SPLIT_INTO_NOTES("Split"), //
 		ONLY_BOX("Only box"), //
+		FORCE_NOTES("Force notes"), //
 		IGNORE("Ignore"), //
 		PASS_NOTES("Pass notes"), //
 		VIBRATO("Vibrato"), //
@@ -721,9 +723,9 @@ public class Localization {
 		LOADING_STEM("Loading stem"), //
 		MIDI_FILE("Midi file (.mid)"), //
 		MISSING_ARRANGEMENT_FILE("Missing arrangement file %s"), //
-		MUSIC_FILE_COULDNT_BE_LOADED("Music file couldn't be loaded"), //
+		MUSIC_FILE_COULDNT_BE_LOADED("Music file couldn't be loaded, reason: %s"), //
 		MUSIC_DATA_NOT_FOUND(
-				"Music file not found in song folder, something went wrong with copying or the file is invalid"), //
+				"Music file not found in song folder, something went wrong with copying or the file is invalid, reason: %s"), //
 		MUSIC_FILE_NOT_FOUND_PICK_NEW("Music file not found in song folder, please choose new file"), //
 		NO_PROJECT("No project"), //
 		NOT_A_FOLDER("Given path is not a folder"), //
@@ -747,7 +749,7 @@ public class Localization {
 		VALUE_MUST_BE_LE("Value must be lesser or equal to %s"), //
 		VALUE_NUMBER_EXPECTED("Number expected"), //
 		WRONG_FINGER_VALUE("Wrong finger name, must be one of (T, 1, 2, 3, 4)"), //
-		WRONG_MUSIC_FILE("Wrong or missing music file %s, please select new audio file"), //
+		WRONG_MUSIC_FILE("Couldn't load music file %s, reason: %s"), //
 
 		SONG_FOLDER_SELECT("Create song folder"), //
 		SONG_FOLDER_AUDIO_FILE_FOLDER("Use audio file folder (%s)"), //

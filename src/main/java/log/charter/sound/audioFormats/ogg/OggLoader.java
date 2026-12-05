@@ -44,22 +44,17 @@ public class OggLoader {
 
 	private static final int BUF_SIZE = 2048;
 
-	public static AudioData load(final File file) {
+	public static AudioData load(final File file) throws Exception {
 		return load(file.getAbsolutePath());
 	}
 
-	private static AudioData load(final String path) {
-		try {
-			final LoadingResult result = new OggLoader(path).load();
+	private static AudioData load(final String path) throws Exception {
+		final LoadingResult result = new OggLoader(path).load();
 
-			final int[][] samples = IntSampleUtils.readSamples(result.bytes, result.channels, 2);
-			AudioUtils.fixValues(2, samples);
+		final int[][] samples = IntSampleUtils.readSamples(result.bytes, result.channels, 2);
+		AudioUtils.fixValues(2, samples);
 
-			return new AudioData(samples, result.rate, 2);
-		} catch (final IOException | UnsupportedAudioFileException e) {
-			error("Couldnt load ogg file " + path, e);
-			return null;
-		}
+		return new AudioData(samples, result.rate, 2);
 	}
 
 	private byte[] buffer = null;
