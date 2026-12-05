@@ -102,13 +102,13 @@ public class BackgroundDrawer {
 		final int x = positionToX(timestampTime, time);
 		if (timestampTime % 1000 == 0) {
 			filledRectangle(new ShapePositionWithSize(x, lanesBottom + 1, 1, secondsMarkerBottom - lanesBottom - 1),
-					ColorLabel.BASE_DARK_TEXT).draw(g);
+					ColorLabel.TIME_SCALE).draw(g);
 
 			final String formattedTime = formatTime(timestampTime / 1000, TimeUnit.SECONDS, TimeUnit.MINUTES,
 					TimeUnit.HOURS);
-			new CenteredText(new Position2D(x, textY), timeFont, formattedTime, ColorLabel.BASE_DARK_TEXT).draw(g);
+			new CenteredText(new Position2D(x, textY), timeFont, formattedTime, ColorLabel.TIME_SCALE).draw(g);
 		} else {
-			lineVertical(x, lanesBottom + 1, nonsecondsMarkerBottom, ColorLabel.BASE_DARK_TEXT).draw(g);
+			lineVertical(x, lanesBottom + 1, nonsecondsMarkerBottom, ColorLabel.TIME_SCALE).draw(g);
 		}
 	}
 

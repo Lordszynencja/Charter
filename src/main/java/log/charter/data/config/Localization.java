@@ -778,6 +778,7 @@ public class Localization {
 		// COLORS
 		COLOR_BASE_1("Base 1"), //
 		COLOR_BASE_2("Base 2"), //
+
 		COLOR_BASE_BG_0("Base background 0"), //
 		COLOR_BASE_BG_1("Base background 1"), //
 		COLOR_BASE_BG_2("Base background 2"), //
@@ -787,22 +788,50 @@ public class Localization {
 
 		COLOR_BASE_DARK_TEXT("Dark text"), //
 		COLOR_BASE_TEXT("Text"), //
+		COLOR_BASE_TEXT_ERROR("Error text"), //
+		COLOR_BASE_TEXT_INPUT("Input text"), //
+		COLOR_BASE_TEXT_WARNING("Warning text"), //
+
+		COLOR_BASE_BG_INPUT("Base input background"), //
+		COLOR_BASE_HIGHLIGHT("Base highlight"), //
+		COLOR_BASE_BUTTON("Base button"), //
+		COLOR_BASE_BORDER("Base border"), //
 
 		COLOR_NOTE_BACKGROUND("Note background"), //
 		COLOR_NOTE_ADD_LINE("Note add line"), //
 		COLOR_LANE("Lane"), //
 		COLOR_MAIN_BEAT("Main beat"), //
+		COLOR_MAIN_BEAT_DRAG("Dragged main beat"), //
 		COLOR_SECONDARY_BEAT("Secondary beat"), //
+		COLOR_SECONDARY_BEAT_DRAG("Dragged secondary beat"), //
+		COLOR_BEAT_MARKER("Beat marker"), //
 		COLOR_GRID("Grid"), //
+		COLOR_GRID_DRAGGED("Dragged grid"), //
+		COLOR_BOOKMARK("Bookmark"), //
+		COLOR_REPEAT_MARKER("Repeat marker"), //
 		COLOR_MARKER("Marker"), //
+		COLOR_MARKER_TIME("Marker time text"), //
+		COLOR_MARKER_TIME_BACKGROUND("Marker time background"), //
+		COLOR_ARRANGEMENT_TEXT("Text on arrangment (BPM, bar, TS, events)"), //
+		COLOR_SHOWLIGHT_MARKER("Showlight marker"), //
+		COLOR_SHOWLIGHT_LABEL_BG("Showlight label background"), //
+		COLOR_SHOWLIGHT_LABEL_TEXT("Showlight label text"), //
 		COLOR_SECTION_NAME_BG("Section name background"), //
+		COLOR_SECTION_COLOR("Section name text"), //
 		COLOR_PHRASE_NAME_BG("Phrase name background"), //
+		COLOR_PHRASE_COLOR("Phrase name text"), //
 		COLOR_EVENT_BG("Event background"), //
 		COLOR_HIGHLIGHT("Highlight"), //
+		COLOR_VOCAL_HIGHLIGHT("Vocal highlight"), //
 		COLOR_SELECT("Select"), //
 		COLOR_TYPE_SELECT("Type select"), //
 		COLOR_WAVEFORM_COLOR("Waveform"), //
 		COLOR_WAVEFORM_RMS_COLOR("Waveform RMS"), //
+		COLOR_TIME_SCALE("Time scale markers"), //
+
+		COLOR_MARKER_VIEW_AREA("Chart map view area"), //
+		COLOR_CHART_MAP_ANCHORED_BEAT("Chart map anchored beat"), //
+		COLOR_CHART_MAP_BEAT("Chart map beat"), //
 
 		COLOR_NOTE_FLAG_MARKER("Note flag marker"), //
 		COLOR_SLIDE_NORMAL_FRET_BG("Normal slide fret background"), //
@@ -816,15 +845,15 @@ public class Localization {
 		COLOR_HARMONIC("Harmonic"), //
 		COLOR_PINCH_HARMONIC("Pinch harmonic"), //
 
-		COLOR_STRING_0("Note 1"), //
-		COLOR_STRING_1("Note 2"), //
-		COLOR_STRING_2("Note 3"), //
-		COLOR_STRING_3("Note 4"), //
-		COLOR_STRING_4("Note 5"), //
-		COLOR_STRING_5("Note 6"), //
-		COLOR_STRING_6("Note 7"), //
-		COLOR_STRING_7("Note 8"), //
-		COLOR_STRING_8("Note 9"), //
+		COLOR_STRING_0("String 1"), //
+		COLOR_STRING_1("String 2"), //
+		COLOR_STRING_2("String 3"), //
+		COLOR_STRING_3("String 4"), //
+		COLOR_STRING_4("String 5"), //
+		COLOR_STRING_5("String 6"), //
+		COLOR_STRING_6("String 7"), //
+		COLOR_STRING_7("String 8"), //
+		COLOR_STRING_8("String 9"), //
 
 		COLOR_CHORD_BOX("Chord box"), //
 		COLOR_FHP("FHP"), //
