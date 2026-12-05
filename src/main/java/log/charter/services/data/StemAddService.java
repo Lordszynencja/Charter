@@ -12,6 +12,7 @@ import log.charter.gui.components.simple.LoadingDialog;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.gui.components.utils.ComponentUtils.ConfirmAnswer;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.util.FileUtils;
 import log.charter.util.RW;
 
@@ -20,20 +21,21 @@ public class StemAddService {
 	private CharterFrame charterFrame;
 	private ProjectAudioHandler projectAudioHandler;
 
-	private AudioData loadSteamAudio(final File file) {
-		final AudioData stemAudioData = LoadingDialog.load(charterFrame, 1, dialog -> {
+	private AudioData loadStemAudio(final File file) {
+		final AudioReadingResult stemAudioData = LoadingDialog.load(charterFrame, 1, dialog -> {
 			dialog.setProgress(0, Label.LOADING_MUSIC_FILE);
-			final AudioData result = AudioData.readFile(file);
+			final AudioReadingResult result = AudioData.readFile(file);
 			dialog.addProgress(Label.LOADING_DONE);
 
 			return result;
 		}, "Loading stem audio");
 
-		if (stemAudioData == null) {
-			ComponentUtils.showPopup(charterFrame, Label.COULDNT_LOAD_AUDIO, file.getAbsolutePath());
+		if (stemAudioData.data == null) {
+			ComponentUtils.showPopup(charterFrame, Label.COULDNT_LOAD_AUDIO, file.getAbsolutePath(),
+					stemAudioData.exception.getLocalizedMessage());
 		}
 
-		return stemAudioData;
+		return stemAudioData.data;
 	}
 
 	private String askForSteamName(final File file) {
@@ -64,7 +66,7 @@ public class StemAddService {
 			}
 		}
 
-		final AudioData stemAudioData = loadSteamAudio(file);
+		final AudioData stemAudioData = loadStemAudio(file);
 		if (stemAudioData == null) {
 			return;
 		}

@@ -31,6 +31,7 @@ import log.charter.gui.components.containers.CharterTabbedPane.Tab;
 import log.charter.gui.components.preview3D.Preview3DPanel;
 import log.charter.gui.components.simple.ChartMap;
 import log.charter.gui.components.tabs.HelpTab;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.gui.components.tabs.errorsTab.ErrorsTab;
@@ -56,7 +57,7 @@ import net.sf.image4j.codec.ico.ICODecoder;
 
 public class CharterFrame extends JFrame implements Initiable {
 	public enum TabType {
-		QUICK_EDIT, CHORD_TEMPLATES, ERRORS, PREVIEW_3D, TEXT, HELP
+		QUICK_EDIT, CHORD_TEMPLATES, ERRORS, PREVIEW_3D, TEXT, PDF, HELP
 	}
 
 	private static final long serialVersionUID = 3603305480386377813L;
@@ -70,6 +71,7 @@ public class CharterFrame extends JFrame implements Initiable {
 	private HelpTab helpTab;
 	private KeyboardHandler keyboardHandler;
 	private ModeManager modeManager;
+	private PdfTab pdfTab;
 	private TextTab textTab;
 
 	private final Preview3DPanel preview3DPanel = SystemType.not(MAC) ? new Preview3DPanel() : null;
@@ -99,10 +101,11 @@ public class CharterFrame extends JFrame implements Initiable {
 
 	private List<TabType> getTabsOrder() {
 		if (SystemType.is(MAC)) {
-			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.ERRORS, TabType.TEXT, TabType.HELP);
+			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.ERRORS, TabType.TEXT, TabType.PDF,
+					TabType.HELP);
 		} else {
 			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.ERRORS, TabType.PREVIEW_3D, TabType.TEXT,
-					TabType.HELP);
+					TabType.PDF, TabType.HELP);
 		}
 	}
 
@@ -114,6 +117,7 @@ public class CharterFrame extends JFrame implements Initiable {
 			case HELP -> new Tab(Label.TAB_HELP, helpTab);
 			case PREVIEW_3D -> new Tab(Label.TAB_3D_PREVIEW, preview3DPanel);
 			case QUICK_EDIT -> new Tab(Label.TAB_QUICK_EDIT, new CharterScrollPane(currentSelectionEditor));
+			case PDF -> new Tab(Label.TAB_PDF, pdfTab);
 			case TEXT -> new Tab(Label.TAB_TEXT, textTab);
 			default -> throw new IllegalArgumentException("Unknown tab to make: " + type.name());
 		};

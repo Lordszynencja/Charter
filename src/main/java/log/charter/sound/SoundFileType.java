@@ -1,7 +1,6 @@
 package log.charter.sound;
 
 import java.io.File;
-import java.util.function.Function;
 
 import log.charter.data.config.Localization.Label;
 import log.charter.gui.components.simple.LoadingDialog;
@@ -25,6 +24,10 @@ public enum SoundFileType {
 
 	private interface AudioWriter {
 		void write(AudioData data, File file, WriteProgressHolder progress);
+	}
+
+	public interface AudioReader {
+		AudioData read(File f) throws Exception;
 	}
 
 	public static class WriteProgressHolder {
@@ -81,10 +84,10 @@ public enum SoundFileType {
 
 	public final String name;
 	public final String extension;
-	public final Function<File, AudioData> loader;
+	public final AudioReader loader;
 	private final AudioWriter writer;
 
-	private SoundFileType(final String name, final String extension, final Function<File, AudioData> loader,
+	private SoundFileType(final String name, final String extension, final AudioReader loader,
 			final AudioWriter writer) {
 		this.name = name;
 		this.extension = extension;

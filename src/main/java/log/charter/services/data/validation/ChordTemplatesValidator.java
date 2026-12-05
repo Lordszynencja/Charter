@@ -33,8 +33,8 @@ public class ChordTemplatesValidator {
 
 		chordNameRegex = note + mainExtensions + qualityRegex + alterationsRegex + slashRegex;
 		tmpChordNameRegex = "(?:" + note + "|" + extension + "|" + symbol + ")*";
-		System.out.println("Proper chord name regex:" + chordNameRegex);
-		System.out.println("Temporary chord name regex:" + tmpChordNameRegex);
+		// System.out.println("Proper chord name regex:" + chordNameRegex);
+		// System.out.println("Temporary chord name regex:" + tmpChordNameRegex);
 	}
 
 	private static class ChordWithPosition {

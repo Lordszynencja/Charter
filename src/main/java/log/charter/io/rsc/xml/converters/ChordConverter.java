@@ -130,6 +130,7 @@ public class ChordConverter implements Converter {
 		writer.addAttribute("templateId", chord.templateId() + "");
 		writeBoolean(writer, "splitIntoNotes", chord.splitIntoNotes);
 		writeBoolean(writer, "forceNoNotes", chord.forceNoNotes);
+		writeBoolean(writer, "forceNotes", chord.forceNotes);
 		writeBoolean(writer, "accent", chord.accent);
 		writeBoolean(writer, "ignore", chord.ignore);
 		writeBoolean(writer, "crazy", chord.passOtherNotes);
@@ -204,6 +205,7 @@ public class ChordConverter implements Converter {
 
 		chord.splitIntoNotes = readBoolean(reader.getAttribute("splitIntoNotes"));
 		chord.forceNoNotes = readBoolean(reader.getAttribute("forceNoNotes"));
+		chord.forceNotes = readBoolean(reader.getAttribute("forceNotes"));
 		chord.accent = readBoolean(reader.getAttribute("accent"));
 		chord.ignore = readBoolean(reader.getAttribute("ignore"));
 		chord.passOtherNotes = readBoolean(reader.getAttribute("crazy"));

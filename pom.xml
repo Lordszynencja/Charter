@@ -168,6 +168,13 @@
 <!--			<artifactId>fftw-platform</artifactId>-->
 <!--			<version>3.3.10-1.5.10</version>-->
 <!--		</dependency>-->
+		<!-- Source: https://mvnrepository.com/artifact/org.icepdf.os/icepdf-core -->
+		<!-- Source: https://mvnrepository.com/artifact/org.apache.pdfbox/pdfbox -->
+		<dependency>
+		    <groupId>org.apache.pdfbox</groupId>
+		    <artifactId>pdfbox</artifactId>
+		    <version>3.0.8</version>
+		</dependency>
 		<dependency>
     		<groupId>com.github.psambit9791</groupId>
     		<artifactId>jdsp</artifactId>

@@ -3,11 +3,12 @@ package log.charter.sound.audioFormats.wav;
 import java.io.File;
 import java.io.IOException;
 
+import log.charter.io.Logger;
 import log.charter.sound.data.AudioData;
 import log.charter.sound.data.AudioUtils;
 
 public class WavLoader {
-	public static AudioData load(final File file) {
+	public static AudioData load(final File file) throws Exception {
 		final WavFile wavFile = new WavFile();
 		try {
 			wavFile.openForReading(file);
@@ -26,9 +27,10 @@ public class WavLoader {
 			try {
 				wavFile.close();
 			} catch (final IOException e1) {
-				e1.printStackTrace();
+				Logger.error("Couldn't close file", e1);
 			}
-			return null;
+
+			throw e;
 		}
 	}
 }

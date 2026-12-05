@@ -12,6 +12,7 @@ import log.charter.gui.CharterFrame;
 import log.charter.services.data.files.SongFileHandler;
 import log.charter.sound.audioFormats.AudioFileMetadata;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.util.FileChooseUtils;
 
 public class NewEmptyProjectCreator {
@@ -37,14 +38,14 @@ public class NewEmptyProjectCreator {
 			return;
 		}
 
-		final AudioData musicData = AudioData.readFile(songFile);
-		if (musicData == null) {
-			showPopup(charterFrame, Label.MUSIC_DATA_NOT_FOUND);
+		final AudioReadingResult musicData = AudioData.readFile(songFile);
+		if (musicData.data == null) {
+			showPopup(charterFrame, Label.MUSIC_DATA_NOT_FOUND, musicData.exception.getLocalizedMessage());
 			return;
 		}
 
-		final SongChart songChart = new SongChart(new BeatsMap(musicData.msLength()));
+		final SongChart songChart = new SongChart(new BeatsMap(musicData.data.msLength()));
 		newProjectService.fillMetadata(songChart, songFile, metadata);
-		newProjectService.setDataForNewProject(projectFolder, songChart, musicData);
+		newProjectService.setDataForNewProject(projectFolder, songChart, musicData.data);
 	}
 }

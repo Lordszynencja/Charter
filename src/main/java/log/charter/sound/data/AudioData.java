@@ -17,6 +17,21 @@ import log.charter.sound.utils.FloatSamplesUtils;
 import log.charter.sound.utils.IntSampleUtils;
 
 public class AudioData {
+	public static class AudioReadingResult {
+		public final AudioData data;
+		public final Exception exception;
+
+		public AudioReadingResult(final AudioData data) {
+			this.data = data;
+			exception = null;
+		}
+
+		public AudioReadingResult(final Exception exception) {
+			data = null;
+			this.exception = exception;
+		}
+	}
+
 	public static int getMin(final int sampleSize) {
 		return AudioUtils.spans[max(0, min(3, sampleSize - 1))][0];
 	}
@@ -41,18 +56,19 @@ public class AudioData {
 		return newSamples;
 	}
 
-	public static AudioData readFile(final File file) {
+	public static AudioReadingResult readFile(final File file) {
 		try {
 			for (final SoundFileType fileType : SoundFileType.values()) {
 				if (file.getName().endsWith("." + fileType.extension)) {
-					return fileType.loader.apply(file);
+					return new AudioReadingResult(fileType.loader.read(file));
 				}
 			}
 		} catch (final Exception e) {
 			Logger.error("Couldn't load file " + file, e);
+			return new AudioReadingResult(e);
 		}
 
-		return null;
+		return new AudioReadingResult(new Exception("Couldn't find suitable audio file type reader"));
 	}
 
 	public class PlayingBuffer {

@@ -23,6 +23,7 @@ import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils;
 import log.charter.gui.components.simple.ChartMap;
 import log.charter.gui.components.tabs.HelpTab;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.gui.components.tabs.errorsTab.ChartPositionGenerator;
@@ -150,6 +151,7 @@ public class CharterContext {
 	private final CurrentSelectionEditor currentSelectionEditor = new CurrentSelectionEditor();
 	private final ErrorsTab errorsTab = new ErrorsTab();
 	private final HelpTab helpTab = new HelpTab();
+	private final PdfTab pdfTab = new PdfTab();
 	private final TextTab textTab = new TextTab();
 
 	private final AudioFramer audioFramer = new AudioFramer();

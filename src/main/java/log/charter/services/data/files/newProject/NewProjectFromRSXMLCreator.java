@@ -19,6 +19,7 @@ import log.charter.services.data.files.SongFileHandler;
 import log.charter.services.editModes.EditMode;
 import log.charter.services.editModes.ModeManager;
 import log.charter.sound.data.AudioData;
+import log.charter.sound.data.AudioData.AudioReadingResult;
 import log.charter.util.FileChooseUtils;
 
 public class NewProjectFromRSXMLCreator {
@@ -37,15 +38,15 @@ public class NewProjectFromRSXMLCreator {
 	private AudioData loadMusicFile(final File songFile) {
 		final LoadingDialog loadingDialog = new LoadingDialog(charterFrame, 1);
 		loadingDialog.setProgress(0, Label.LOADING_MUSIC_FILE.label());
-		final AudioData musicData = AudioData.readFile(songFile);
-		if (musicData == null) {
+		final AudioReadingResult musicData = AudioData.readFile(songFile);
+		if (musicData.data == null) {
 			loadingDialog.dispose();
-			showPopup(charterFrame, Label.MUSIC_FILE_COULDNT_BE_LOADED);
+			showPopup(charterFrame, Label.MUSIC_FILE_COULDNT_BE_LOADED, musicData.exception.getLocalizedMessage());
 			return null;
 		}
 
 		loadingDialog.dispose();
-		return musicData;
+		return musicData.data;
 	}
 
 	private SongChart readSongArrangement(final File songFile, final File arrangementFile) {
