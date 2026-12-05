@@ -43,6 +43,7 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 		private int dragFromMouseY;
 
 		private double y;
+		private int scalePower = 0;
 		private double scale = 1;
 
 		public PdfPanel() {
@@ -129,10 +130,18 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 
 		@Override
 		public void mouseWheelMoved(final MouseWheelEvent e) {
-			final double base = keyboardHandler.ctrl() ? 1.01 : keyboardHandler.shift() ? 1.1 : 1.05;
+			double scrolls = -e.getPreciseWheelRotation();
+			if (keyboardHandler.shift()) {
+				scrolls *= 4;
+			}
 
-			scale = scale * pow(base, -e.getPreciseWheelRotation());
-			renderedPages.clear();
+			if (!keyboardHandler.ctrl()) {
+				y += scrolls / scale * 10;
+			} else {
+				scalePower += scrolls;
+				scale = pow(1.05, scalePower);
+				renderedPages.clear();
+			}
 		}
 
 		@Override

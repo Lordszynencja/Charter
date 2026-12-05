@@ -69,7 +69,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 	}
 
 	private void drawBars(final Graphics g) {
-		g.setColor(ColorLabel.MAIN_BEAT.color());
+		g.setColor(ColorLabel.CHART_MAP_BEAT.color());
 
 		final ImmutableBeatsMap beats = chartData.beats();
 
@@ -80,7 +80,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 			}
 
 			final int x = timeToPosition(beat.position());
-			final Color color = (beat.anchor ? ColorLabel.MAIN_BEAT : ColorLabel.SECONDARY_BEAT).color();
+			final Color color = (beat.anchor ? ColorLabel.CHART_MAP_ANCHORED_BEAT : ColorLabel.CHART_MAP_BEAT).color();
 			g.setColor(color);
 			g.drawLine(x, 0, x, getHeight());
 		}
