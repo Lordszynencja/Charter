@@ -28,6 +28,8 @@ import log.charter.io.gp.gp7.GP7PlusFileImporter;
 import log.charter.services.CharterContext.Initiable;
 import log.charter.services.data.ProjectAudioHandler;
 import log.charter.services.data.StemAddService;
+import log.charter.sound.SoundFileType;
+import log.charter.util.FileUtils;
 import log.charter.util.RW;
 
 public class FileDropHandler implements DropTargetListener, Initiable {
@@ -56,24 +58,24 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 
 	@Override
 	public void init() {
-		fileExtensionHandlers.put("flac", this::handleAudio);
+		fileTypeHandlers.put(FileType.RS_ARRANGEMENT_XML, rsXMLImporter::importAndAddRSArrangementXML);
+		fileTypeHandlers.put(FileType.RS_SHOWLIGHTS_XML, rsXMLImporter::importAndAddRsShowlightsXml);
+		fileTypeHandlers.put(FileType.RS_VOCALS_XML, rsXMLImporter::importAndAddRsVocalsXML);
+
 		fileExtensionHandlers.put("gp3", gp5FileImporter::importGP5File);
 		fileExtensionHandlers.put("gp4", gp5FileImporter::importGP5File);
 		fileExtensionHandlers.put("gp5", gp5FileImporter::importGP5File);
 		fileExtensionHandlers.put("gp", gp7PlusFileImporter::importGP7PlusFile);
 		fileExtensionHandlers.put("lrc", lrcImporter::importLRCFile);
 		fileExtensionHandlers.put("mid", midiImporter::importMidi);
-		fileExtensionHandlers.put("mp3", this::handleAudio);
-		fileExtensionHandlers.put("ogg", this::handleAudio);
 		fileExtensionHandlers.put("pdf", pdfTab::setDocument);
 		fileExtensionHandlers.put("rscp", f -> existingProjectImporter.open(f.getAbsolutePath()));
 		fileExtensionHandlers.put("txt", this::handleTXT);
-		fileExtensionHandlers.put("wav", this::handleAudio);
 		fileExtensionHandlers.put("xml", this::handleXML);
 
-		fileTypeHandlers.put(FileType.RS_ARRANGEMENT_XML, rsXMLImporter::importAndAddRSArrangementXML);
-		fileTypeHandlers.put(FileType.RS_SHOWLIGHTS_XML, rsXMLImporter::importAndAddRsShowlightsXml);
-		fileTypeHandlers.put(FileType.RS_VOCALS_XML, rsXMLImporter::importAndAddRsVocalsXML);
+		for (final SoundFileType soundFileType : SoundFileType.values()) {
+			fileExtensionHandlers.put(soundFileType.extension, this::handleAudio);
+		}
 	}
 
 	private String readTag(final InputStream in) throws IOException {
@@ -168,24 +170,17 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 
 	@SuppressWarnings("unchecked")
 	private boolean dragAccepted(final DropTargetDragEvent event) {
-		if (!event.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-			return false;
-		}
-
-		List<File> files;
 		try {
-			files = (List<File>) event.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
-		} catch (UnsupportedFlavorException | IOException e) {
-			return false;
-		}
-		if (files.size() != 1) {
-			return false;
-		}
+			final List<File> files = (List<File>) event.getTransferable()
+					.getTransferData(DataFlavor.javaFileListFlavor);
 
-		final File file = files.get(0);
-		final String fileName = file.getName();
-		final String extension = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
-		if (!fileExtensionHandlers.containsKey(extension)) {
+			for (final File file : files) {
+				final String extension = FileUtils.getExtension(file).toLowerCase();
+				if (!fileExtensionHandlers.containsKey(extension)) {
+					return false;
+				}
+			}
+		} catch (UnsupportedFlavorException | IOException e) {
 			return false;
 		}
 
@@ -220,13 +215,12 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 	}
 
 	@SuppressWarnings("unchecked")
-	private File getFile(final DropTargetDropEvent event) {
+	private List<File> getFiles(final DropTargetDropEvent event) {
 		event.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
 
 		try {
-			final List<File> files = (List<File>) event.getTransferable()//
+			return (List<File>) event.getTransferable()//
 					.getTransferData(DataFlavor.javaFileListFlavor);
-			return files.get(0);
 		} catch (UnsupportedFlavorException | IOException e) {
 			Logger.error("Couldn't get dropped file", e);
 			return null;
@@ -241,13 +235,15 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 			return;
 		}
 
-		final File file = getFile(event);
-		if (file == null) {
+		final List<File> files = getFiles(event);
+		if (files == null) {
 			event.rejectDrop();
 			return;
 		}
 
-		importFile(file);
+		for (final File file : getFiles(event)) {
+			importFile(file);
+		}
 
 		event.dropComplete(true);
 	}

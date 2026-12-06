@@ -73,13 +73,13 @@ public enum SoundFileType {
 	}
 
 	public static SoundFileType fromExtension(final String extension) {
-		return switch (extension) {
-			case "flac" -> FLAC;
-			case "mp3" -> MP3;
-			case "ogg" -> OGG;
-			case "wav" -> WAV;
-			default -> null;
-		};
+		for (final SoundFileType soundFileType : SoundFileType.values()) {
+			if (soundFileType.extension.equals(extension)) {
+				return soundFileType;
+			}
+		}
+
+		return null;
 	}
 
 	public final String name;
