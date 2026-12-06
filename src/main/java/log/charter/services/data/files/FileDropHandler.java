@@ -3,7 +3,7 @@ package log.charter.services.data.files;
 import static log.charter.gui.components.utils.ComponentUtils.askYesNo;
 
 import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.datatransfer.Transferable;
 import java.awt.dnd.DnDConstants;
 import java.awt.dnd.DropTargetDragEvent;
 import java.awt.dnd.DropTargetDropEvent;
@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -169,19 +170,42 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 	}
 
 	@SuppressWarnings("unchecked")
-	private boolean dragAccepted(final DropTargetDragEvent event) {
-		try {
-			final List<File> files = (List<File>) event.getTransferable()
-					.getTransferData(DataFlavor.javaFileListFlavor);
-
-			for (final File file : files) {
-				final String extension = FileUtils.getExtension(file).toLowerCase();
-				if (!fileExtensionHandlers.containsKey(extension)) {
-					return false;
-				}
+	private List<File> getFiles(final Transferable transferable) {
+		if (transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+			try {
+				return (List<File>) transferable.getTransferData(DataFlavor.javaFileListFlavor);
+			} catch (final Exception e) {
+				Logger.error("Couldn't get dropped file as javaFileListFlavor, even though it's supported", e);
 			}
-		} catch (UnsupportedFlavorException | IOException e) {
+		}
+
+		try {
+			final DataFlavor uriListFlavor = new DataFlavor("text/uri-list;class=java.lang.String");
+			if (transferable.isDataFlavorSupported(uriListFlavor)) {
+				return ((String) transferable.getTransferData(uriListFlavor)).lines()//
+						.filter(line -> !line.isBlank())//
+						.map(l -> new File(URI.create(l)))//
+						.toList();
+			}
+		} catch (final Exception e) {
+			Logger.error("Couldn't get dropped file as uriListFlavor", e);
+		}
+
+		return null;
+	}
+
+	private boolean dragAccepted(final DropTargetDragEvent event) {
+		final List<File> files = getFiles(event.getTransferable());
+		if (files == null) {
 			return false;
+		}
+
+		for (final File file : files) {
+			final String extension = FileUtils.getExtension(file).toLowerCase();
+			if (!fileExtensionHandlers.containsKey(extension)) {
+				Logger.info("Couldn't find handler for extension " + extension);
+				return false;
+			}
 		}
 
 		return true;
@@ -214,19 +238,6 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 	public void dragExit(final DropTargetEvent event) {
 	}
 
-	@SuppressWarnings("unchecked")
-	private List<File> getFiles(final DropTargetDropEvent event) {
-		event.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
-
-		try {
-			return (List<File>) event.getTransferable()//
-					.getTransferData(DataFlavor.javaFileListFlavor);
-		} catch (UnsupportedFlavorException | IOException e) {
-			Logger.error("Couldn't get dropped file", e);
-			return null;
-		}
-	}
-
 	@Override
 	public void drop(final DropTargetDropEvent event) {
 		if (chartData.isEmpty) {
@@ -235,13 +246,15 @@ public class FileDropHandler implements DropTargetListener, Initiable {
 			return;
 		}
 
-		final List<File> files = getFiles(event);
+		event.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
+
+		final List<File> files = getFiles(event.getTransferable());
 		if (files == null) {
 			event.rejectDrop();
 			return;
 		}
 
-		for (final File file : getFiles(event)) {
+		for (final File file : files) {
 			importFile(file);
 		}
 
