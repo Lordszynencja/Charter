@@ -12,8 +12,8 @@ import log.charter.services.mouseAndKeyboard.ShortcutConfig;
 import log.charter.util.RW;
 
 public class CharterMain {
-	public static final String VERSION = "0.24.1";
-	public static final String VERSION_DATE = "2026.12.05 22:00";
+	public static final String VERSION = "0.24.2";
+	public static final String VERSION_DATE = "2026.12.06 02:00";
 	public static final String TITLE = "Charter " + VERSION;
 
 	private static void deleteTempUpdateFile() {
