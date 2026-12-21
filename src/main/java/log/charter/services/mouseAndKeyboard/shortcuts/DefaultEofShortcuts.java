@@ -111,10 +111,8 @@ public class DefaultEofShortcuts extends ShortcutList {
 		super.set(Action.SPECIAL_PASTE, new Shortcut(KeyEvent.VK_V).ctrl().shift());
 		super.set(Action.SPEED_DECREASE, new Shortcut(KeyEvent.VK_MINUS));
 		super.set(Action.SPEED_DECREASE_FAST, new Shortcut(KeyEvent.VK_MINUS).shift());
-		super.set(Action.SPEED_DECREASE_PRECISE, new Shortcut(KeyEvent.VK_MINUS).ctrl());
 		super.set(Action.SPEED_INCREASE, new Shortcut(KeyEvent.VK_PLUS));
 		super.set(Action.SPEED_INCREASE_FAST, new Shortcut(KeyEvent.VK_PLUS).shift());
-		super.set(Action.SPEED_INCREASE_PRECISE, new Shortcut(KeyEvent.VK_PLUS).ctrl());
 		super.set(Action.STRING_1, new Shortcut(KeyEvent.VK_1).ctrl());
 		super.set(Action.STRING_2, new Shortcut(KeyEvent.VK_2).ctrl());
 		super.set(Action.STRING_3, new Shortcut(KeyEvent.VK_3).ctrl());

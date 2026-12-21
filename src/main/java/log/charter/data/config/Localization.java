@@ -439,10 +439,8 @@ public class Localization {
 		SPECIAL_PASTE("Special paste"), //
 		SPEED_DECREASE("Decrease speed"), //
 		SPEED_DECREASE_FAST("Decrease speed fast"), //
-		SPEED_DECREASE_PRECISE("Decrease speed precise"), //
 		SPEED_INCREASE("Increase speed"), //
 		SPEED_INCREASE_FAST("Increase speed fast"), //
-		SPEED_INCREASE_PRECISE("Increase speed precise"), //
 		SQUASH_LEVELS("Squash levels"), //
 		STARTING_TONE("Starting tone"), //
 		STUDYING_AUDIO("Studying audio: %s"), //
