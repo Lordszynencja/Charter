@@ -79,7 +79,7 @@ public class FieldWithLabel<T extends Component> extends Container {
 				totalSize = this.label.getWidth() + inputWidth + 5;
 				break;
 			case LEFT_PACKED:
-				this.label = addLabel(label, 0, 999, height, SwingConstants.LEFT);
+				this.label = addLabel(label, 0, 0, height, SwingConstants.LEFT);
 				labelWidth += getTextWidth();
 				this.label.setSize(labelWidth, height);
 				this.addField(field, labelWidth, inputWidth, height);
@@ -87,7 +87,7 @@ public class FieldWithLabel<T extends Component> extends Container {
 				break;
 			case RIGHT_PACKED:
 				this.addField(field, 0, inputWidth, height);
-				this.label = addLabel(label, inputWidth + labelWidth, 999, height, SwingConstants.LEFT);
+				this.label = addLabel(label, inputWidth + labelWidth, 0, height, SwingConstants.LEFT);
 				totalSize = inputWidth + this.label.getWidth() + getTextWidth();
 				break;
 			case RIGHT_CLOSE:
