@@ -33,7 +33,8 @@ public class RSXMLToArrangement {
 	private static Tuning getTuning(final ArrangementTuning arrangementTuning, final ArrangementType arrangementType) {
 		final int strings = arrangementTuning.strings == 0 ? arrangementType.defaultStrings : arrangementTuning.strings;
 		final int[] tuning = Arrays.copyOf(arrangementTuning.tuningValues, strings);
-		final TuningType tuningType = TuningType.fromTuning(tuning);
+		final TuningType tuningType = TuningType.fromTuning(tuning,
+				TuningType.getTuningTypesAvailable(arrangementType.isBass(strings), strings));
 
 		return new Tuning(tuningType, strings, tuning);
 	}

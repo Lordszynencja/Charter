@@ -54,7 +54,8 @@ class GP7TrackToArrangementTransformer {
 					+ track.trackInfo.capoFret;
 		}
 
-		final TuningType tuningType = TuningType.fromTuning(convertedTuning);
+		final TuningType tuningType = TuningType.fromTuning(convertedTuning,
+				TuningType.getTuningTypesAvailable(bass, strings));
 		arrangement.tuning = new Tuning(tuningType, strings, convertedTuning);
 	}
 

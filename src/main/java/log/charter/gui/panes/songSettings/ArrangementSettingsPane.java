@@ -181,6 +181,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		} else if (oldArrangementType == ArrangementType.Bass && arrangementType != ArrangementType.Bass) {
 			stringsInput.setText("6");
 		}
+		updateTuningsList();
 
 		setTuningLabels();
 	}
@@ -207,8 +208,17 @@ public class ArrangementSettingsPane extends ParamsPane {
 		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 5, inputSize);
 	}
 
+	private void updateTuningsList() {
+		tuningSelect.changeItemList(
+				TuningType.getTuningTypesAvailable(arrangementType.isBass(tuning.strings()), tuning.strings()));
+
+		tuning = new Tuning(tuningSelect.getSelectedValue(), tuning.strings());
+	}
+
 	private void addTuningSelect(final AtomicInteger row) {
-		tuningSelect = new CharterSelect<>(TuningType.values(), tuning.tuningType, v -> v.name, this::onTuningSelected);
+		tuningSelect = new CharterSelect<>(
+				TuningType.getTuningTypesAvailable(arrangementType.isBass(tuning.strings()), tuning.strings()),
+				tuning.tuningType, v -> v.name, this::onTuningSelected);
 		setDefaultFontSize(tuningSelect);
 
 		addLabel(row.get(), inputSize, Label.ARRANGEMENT_OPTIONS_TUNING_TYPE, 0);
@@ -310,7 +320,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		}
 
 		ignoreEvents = true;
-		tuning = new Tuning(newTuningType, tuning.strings());
+		tuning = new Tuning(newTuningType == null ? TuningType.CUSTOM : newTuningType, tuning.strings());
 
 		setTuningValuesAndLabels();
 
@@ -325,6 +335,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		ignoreEvents = true;
 		final int oldStrings = tuning.strings();
 		tuning.strings(newStrings);
+		updateTuningsList();
 
 		for (int i = oldStrings; i < newStrings; i++) {
 			final int x = inputSize * (i * 2 + 1);
@@ -350,7 +361,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 
 		ignoreEvents = true;
 
-		tuning.changeTuning(string, newValue);
+		updateTuningsList();
 		tuningSelect.setSelectedIndex(tuning.tuningType.ordinal());
 		final boolean bass = arrangementType.isBass(tuning.strings());
 		final int distanceFromC0 = newValue + getStringDistanceFromC0(string, tuning.strings(), bass);

@@ -69,66 +69,136 @@ public class Tuning {
 	}
 
 	public enum TuningType {
-		// high F#
+		// guitar, 4 strings bass
 		HIGH_F_SHARP_STANDARD("high F# standard", new int[] { 2, 2, 2, 2, 2, 2, 2, 2, 2 }), //
-
-		// high F
 		HIGH_F_STANDARD("high F standard", new int[] { 1, 1, 1, 1, 1, 1, 1, 1, 1 }), //
-
-		// E
 		E_STANDARD("E standard", new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 }), //
 		E_DROP_D("E drop D", new int[] { 0, 0, 0, -2, 0, 0, 0, 0, 0 }), //
 		E_DROP_C("E drop C", new int[] { 0, 0, 0, -4, 0, 0, 0, 0, 0 }), //
-
-		// Eb
 		E_FLAT_STANDARD("Eb standard", new int[] { -1, -1, -1, -1, -1, -1, -1, -1, -1 }), //
 		E_FLAT_DROP_D_FLAT("Eb drop Db", new int[] { -1, -1, -1, -3, -1, -1, -1, -1, -1 }), //
-
-		// D
 		D_STANDARD("D standard", new int[] { -2, -2, -2, -2, -2, -2, -2, -2, -2 }), //
 		D_DROP_C("D drop C", new int[] { -2, -2, -2, -4, -2, -2, -2, -2, -2 }), //
-
-		// Db
 		D_FLAT_STANDARD("Db standard", new int[] { -3, -3, -3, -3, -3, -3, -3, -3, -3 }), //
 		D_FLAT_DROP_B("Db drop B", new int[] { -3, -3, -3, -5, -3, -3, -3, -3, -3 }), //
-
-		// C
 		C_STANDARD("C standard", new int[] { -4, -4, -4, -4, -4, -4, -4, -4, -4 }), //
 		C_DROP_B_FLAT("C drop Bb", new int[] { -4, -4, -4, -6, -4, -4, -4, -4, -4 }), //
-
-		// B
 		B_STANDARD("B standard", new int[] { -5, -5, -5, -5, -5, -5, -5, -5, -5 }), //
 		B_DROP_A("B drop A", new int[] { -5, -5, -5, -7, -5, -5, -5, -5, -5 }), //
-
-		// Bb
 		B_FLAT_STANDARD("Bb standard", new int[] { -6, -6, -6, -6, -6, -6, -6, -6, -6 }), //
 		B_FLAT_DROP_A_FLAT("Bb drop Ab", new int[] { -6, -6, -6, -8, -6, -6, -6, -6, -6 }), //
-
-		// A
 		A_STANDARD("A standard", new int[] { -7, -7, -7, -7, -7, -7, -7, -7, -7 }), //
 		A_DROP_G("A drop G", new int[] { -7, -7, -7, -9, -7, -7, -7, -7, -7 }), //
-
-		// Ab
 		A_FLAT_STANDARD("Ab standard", new int[] { -8, -8, -8, -8, -8, -8, -8, -8, -8 }), //
-
-		// G
 		G_STANDARD("G standard", new int[] { -9, -9, -9, -9, -9, -9, -9, -9, -9 }), //
-
-		// Gb
 		G_FLAT_STANDARD("Gb standard", new int[] { -10, -10, -10, -10, -10, -10, -10, -10, -10 }), //
-
-		// F
 		LOW_F_STANDARD("Low F standard", new int[] { -11, -11, -11, -11, -11, -11, -11, -11, -11 }), //
-
-		// Open tunings
 		OPEN_D("Open D", new int[] { -2, -2, -2, -2, 0, 0, -1, -2, -2 }), //
 		OPEN_E("Open E", new int[] { 0, 0, 0, 0, 2, 2, 1, 0, 0 }), //
 		OPEN_G("Open G", new int[] { -2, -2, -2, -2, -2, 0, 0, 0, -2 }), //
 		OPEN_A("Open A", new int[] { 0, 0, 0, 0, 0, 2, 2, 2, 0 }), //
 		DADGAD("DADGAD", new int[] { -2, -2, -2, -2, 0, 0, 0, -2, -2 }), //
 
-		// Custom
+		// 5+ strings bass
+		B_STANDARD_BASS_ER("B standard", new int[] { -5, -5, -5, -5, -5, -5, -5, -4, -4 }), //
+		B_DROP_A_BASS_ER("B drop A", new int[] { -7, -7, -7, -7, -5, -5, -5, -4, -4 }), //
+		B_FLAT_STANDARD_BASS_ER("Bb standard", new int[] { -6, -6, -6, -6, -6, -6, -6, -5, -5 }), //
+		B_FLAT_DROP_A_FLAT_BASS_ER("Bb drop Ab", new int[] { -8, -8, -8, -8, -6, -6, -6, -5, -5 }), //
+		A_STANDARD_BASS_ER("A standard", new int[] { -7, -7, -7, -7, -7, -7, -7, -6, -6 }), //
+		A_DROP_G_BASS_ER("A drop G", new int[] { -9, -9, -9, -9, -7, -7, -7, -6, -6 }), //
+		A_FLAT_STANDARD_BASS_ER("Ab standard", new int[] { -8, -8, -8, -8, -8, -8, -8, -7, -7 }), //
+		A_FLAT_DROP_G_FLAT_BASS_ER("Ab drop Gb", new int[] { -10, -10, -10, -10, -8, -8, -8, -7, -7 }), //
+		G_STANDARD_BASS_ER("G standard", new int[] { -9, -9, -9, -9, -9, -9, -9, -8, -8 }), //
+		G_DROP_F_BASS_ER("G drop F", new int[] { -11, -11, -11, -11, -9, -9, -9, -8, -8 }), //
+		G_FLAT_STANDARD_BASS_ER("Gb standard", new int[] { -10, -10, -10, -10, -10, -10, -10, -9, -9 }), //
+		G_FLAT_DROP_E_BASS_ER("Gb drop E", new int[] { -12, -12, -12, -12, -10, -10, -10, -9, -9 }), //
+		F_STANDARD_BASS_ER("F standard", new int[] { -11, -11, -11, -11, -11, -11, -11, -10, -10 }), //
+
 		CUSTOM("Custom", new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+
+		public static final TuningType[] guitar6Tunings = { //
+				E_STANDARD, E_DROP_D, E_DROP_C, //
+				E_FLAT_STANDARD, E_FLAT_DROP_D_FLAT, //
+				D_STANDARD, D_DROP_C, //
+				D_FLAT_STANDARD, D_FLAT_DROP_B, //
+				C_STANDARD, C_DROP_B_FLAT, //
+				B_STANDARD, B_DROP_A, //
+				B_FLAT_STANDARD, B_FLAT_DROP_A_FLAT, //
+				A_STANDARD, A_DROP_G, //
+				A_FLAT_STANDARD, //
+				G_STANDARD, //
+				G_FLAT_STANDARD, //
+				LOW_F_STANDARD, //
+				HIGH_F_STANDARD, //
+				HIGH_F_SHARP_STANDARD, //
+				OPEN_D, //
+				OPEN_E, //
+				OPEN_G, //
+				OPEN_A, //
+				DADGAD, //
+				CUSTOM };
+		public static final TuningType[] guitar7PlusTunings = { //
+				E_STANDARD, E_DROP_D, E_DROP_C, //
+				E_FLAT_STANDARD, E_FLAT_DROP_D_FLAT, //
+				D_STANDARD, D_DROP_C, //
+				D_FLAT_STANDARD, D_FLAT_DROP_B, //
+				C_STANDARD, C_DROP_B_FLAT, //
+				B_STANDARD, B_DROP_A, //
+				B_FLAT_STANDARD, B_FLAT_DROP_A_FLAT, //
+				A_STANDARD, A_DROP_G, //
+				A_FLAT_STANDARD, //
+				G_STANDARD, //
+				G_FLAT_STANDARD, //
+				LOW_F_STANDARD, //
+				CUSTOM };
+		public static final TuningType[] bass4Tunings = { //
+				E_STANDARD, E_DROP_D, E_DROP_C, //
+				E_FLAT_STANDARD, E_FLAT_DROP_D_FLAT, //
+				D_STANDARD, D_DROP_C, //
+				D_FLAT_STANDARD, D_FLAT_DROP_B, //
+				C_STANDARD, C_DROP_B_FLAT, //
+				B_STANDARD, B_DROP_A, //
+				B_FLAT_STANDARD, B_FLAT_DROP_A_FLAT, //
+				A_STANDARD, A_DROP_G, //
+				A_FLAT_STANDARD, //
+				G_STANDARD, //
+				G_FLAT_STANDARD, //
+				LOW_F_STANDARD, //
+				HIGH_F_STANDARD, //
+				HIGH_F_SHARP_STANDARD, //
+				OPEN_D, //
+				OPEN_E, //
+				OPEN_G, //
+				OPEN_A, //
+				DADGAD, //
+				CUSTOM };
+		public static final TuningType[] bass5PlusTunings = { //
+				B_STANDARD_BASS_ER, B_DROP_A_BASS_ER, //
+				B_FLAT_STANDARD_BASS_ER, B_FLAT_DROP_A_FLAT_BASS_ER, //
+				A_STANDARD_BASS_ER, A_DROP_G_BASS_ER, //
+				A_FLAT_STANDARD_BASS_ER, A_FLAT_DROP_G_FLAT_BASS_ER, //
+				G_STANDARD_BASS_ER, G_DROP_F_BASS_ER, //
+				G_FLAT_STANDARD_BASS_ER, G_FLAT_DROP_E_BASS_ER, //
+				F_STANDARD_BASS_ER, //
+				CUSTOM };
+
+		public static TuningType[] getTuningTypesAvailable(final boolean bass, final int strings) {
+			if (bass) {
+				return strings == 4 ? TuningType.bass4Tunings : TuningType.bass5PlusTunings;
+			}
+
+			return strings == 6 ? TuningType.guitar6Tunings : TuningType.guitar7PlusTunings;
+		}
+
+		public static TuningType fromTuning(final int[] tuning, final TuningType[] availableTypes) {
+			for (final TuningType type : availableTypes) {
+				if (type.equalsTo(tuning)) {
+					return type;
+				}
+			}
+
+			return CUSTOM;
+		}
 
 		public final String name;
 		public final int[] tuning;
@@ -157,92 +227,15 @@ public class Tuning {
 			return name + " (" + String.join(",", values) + ")";
 		}
 
-		private static TuningType fromStandardOrDropTuning(final int[] tuning) {
-			final int dropString = tuning.length - min(6, tuning.length);
-			final int lastStringTuning = tuning[tuning.length - 1];
-			for (int string = 0; string < tuning.length - 1; string++) {
-				if (string != dropString && tuning[string] != lastStringTuning) {
-					return null;
-				}
-			}
-
-			final int droppedStringTuning = tuning[dropString];
-			return switch (droppedStringTuning - lastStringTuning) {
-				case 0 -> switch (lastStringTuning) {
-					case 0 -> E_STANDARD;
-					case -1 -> E_FLAT_STANDARD;
-					case -2 -> D_STANDARD;
-					case -3 -> D_FLAT_STANDARD;
-					case -4 -> C_STANDARD;
-					case -5 -> B_STANDARD;
-					case -6 -> B_FLAT_STANDARD;
-					case -7 -> A_STANDARD;
-					case -8 -> A_FLAT_STANDARD;
-					case -9 -> G_STANDARD;
-					case -10 -> G_FLAT_STANDARD;
-					case -11 -> LOW_F_STANDARD;
-					default -> CUSTOM;
-				};
-				case -2 -> switch (lastStringTuning) {
-					case 0 -> E_DROP_D;
-					case -1 -> E_FLAT_DROP_D_FLAT;
-					case -2 -> D_DROP_C;
-					case -3 -> D_FLAT_DROP_B;
-					case -4 -> C_DROP_B_FLAT;
-					case -5 -> B_DROP_A;
-					case -6 -> B_FLAT_DROP_A_FLAT;
-					case -7 -> A_DROP_G;
-					default -> CUSTOM;
-				};
-				case -4 -> switch (lastStringTuning) {
-					case 0 -> E_DROP_C;
-					default -> CUSTOM;
-				};
-				default -> CUSTOM;
-			};
-		}
-
-		private static boolean isOpenD(final int[] tuning) {
-			if (tuning.length > 6) {
-				return false;
-			}
-
-			for (int string = 0; string < tuning.length; string++) {
-				if (tuning[string] != OPEN_D.tuning[3 + string]) {
+		public boolean equalsTo(final int[] tuning) {
+			final int startFromString = tuning.length > 6 ? 9 - tuning.length : 3;
+			for (int i = 0; i < tuning.length; i++) {
+				if (this.tuning[startFromString + i] != tuning[i]) {
 					return false;
 				}
 			}
 
 			return true;
-		}
-
-		private static boolean isOpenG(final int[] tuning) {
-			if (tuning.length > 6) {
-				return false;
-			}
-
-			for (int string = 0; string < tuning.length; string++) {
-				if (tuning[string] != OPEN_G.tuning[3 + string]) {
-					return false;
-				}
-			}
-
-			return true;
-		}
-
-		public static TuningType fromTuning(final int[] tuning) {
-			final TuningType type = fromStandardOrDropTuning(tuning);
-			if (type != null) {
-				return type;
-			}
-			if (isOpenD(tuning)) {
-				return OPEN_D;
-			}
-			if (isOpenG(tuning)) {
-				return OPEN_G;
-			}
-
-			return CUSTOM;
 		}
 	}
 
@@ -295,9 +288,9 @@ public class Tuning {
 		return getTuning(strings);
 	}
 
-	public void changeTuning(final int string, final int tuningValue) {
+	public void changeTuning(final int string, final int tuningValue, final TuningType[] availableTypes) {
 		tuning[string] = tuningValue;
-		tuningType = TuningType.fromTuning(getTuningValues(tuning, strings));
+		tuningType = TuningType.fromTuning(getTuningValues(tuning, strings), availableTypes);
 	}
 
 	public int getStringOffset(final int string) {
