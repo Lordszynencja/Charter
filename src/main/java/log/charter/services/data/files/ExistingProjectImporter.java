@@ -14,6 +14,7 @@ import log.charter.data.config.Localization.Label;
 import log.charter.data.song.SongChart;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.simple.LoadingDialog;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.io.Logger;
@@ -31,6 +32,7 @@ public class ExistingProjectImporter {
 	private CharterFrame charterFrame;
 	private ChartTimeHandler chartTimeHandler;
 	private ChordTemplatesEditorTab chordTemplatesEditorTab;
+	private PdfTab pdfTab;
 	private ProjectAudioHandler projectAudioHandler;
 	private SongFileHandler songFileHandler;
 	private TextTab textTab;
@@ -109,6 +111,7 @@ public class ExistingProjectImporter {
 		projectAudioHandler.setAudio(musicData);
 		projectAudioHandler.readStems();
 		projectAudioHandler.selectStem(project.selectedStem);
+		pdfTab.setPdf(project.pdfPath, project.pdfY, project.pdfScalePower);
 		textTab.setText(project.text);
 
 		audioHandler.clear();

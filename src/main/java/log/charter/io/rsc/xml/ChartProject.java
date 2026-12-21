@@ -16,6 +16,7 @@ import log.charter.data.song.Showlight;
 import log.charter.data.song.SongChart;
 import log.charter.data.song.Stem;
 import log.charter.data.song.vocals.VocalPath;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.io.rsc.xml.converters.MapConverter.MapConverterIntDouble;
 import log.charter.services.editModes.EditMode;
 
@@ -53,8 +54,12 @@ public class ChartProject {
 	public Map<Integer, Double> bookmarks = new HashMap<>();
 	public String text;
 
+	public String pdfPath;
+	public double pdfY;
+	public int pdfScalePower;
+
 	public ChartProject(final double time, final EditMode editMode, final ChartData data, final SongChart songChart,
-			final int selectedStem, final String text) {
+			final int selectedStem, final PdfTab pdfTab, final String text) {
 		id = songChart.id;
 		this.editMode = editMode;
 		arrangement = data.currentArrangement;
@@ -81,5 +86,9 @@ public class ChartProject {
 
 		bookmarks = songChart.bookmarks;
 		this.text = text;
+
+		pdfPath = pdfTab.getPath();
+		pdfY = pdfTab.getPositionY();
+		pdfScalePower = pdfTab.getScalePower();
 	}
 }

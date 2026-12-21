@@ -9,6 +9,7 @@ import java.util.List;
 
 import log.charter.data.ChartData;
 import log.charter.data.config.Config;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.io.Logger;
 import log.charter.io.rsc.xml.ChartProject;
@@ -56,6 +57,7 @@ public class SongFilesBackuper implements Initiable {
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
 	private ModeManager modeManager;
+	private PdfTab pdfTab;
 	private ProjectAudioHandler projectAudioHandler;
 	private TextTab textTab;
 
@@ -88,7 +90,7 @@ public class SongFilesBackuper implements Initiable {
 		try {
 			final File backupFolder = makeSureBackupFolderExists(chartData.path);
 			final ChartProject project = new ChartProject(chartTimeHandler.time(), modeManager.getMode(), chartData,
-					chartData.songChart, projectAudioHandler.getSelectedStem(), textTab.getText());
+					chartData.songChart, projectAudioHandler.getSelectedStem(), pdfTab, textTab.getText());
 			final String xml = writeChartProject(project);
 			RW.write(new File(backupFolder, chartData.projectFileName), xml, "UTF-8");
 		} catch (final Exception e) {

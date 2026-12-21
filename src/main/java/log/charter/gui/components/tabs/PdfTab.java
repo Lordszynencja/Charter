@@ -34,6 +34,7 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 
 		private KeyboardHandler keyboardHandler;
 
+		private String path;
 		private PDDocument pdDocument;
 		private PDFRenderer pdfRenderer;
 		private List<Integer> pageHeights;
@@ -99,6 +100,7 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 			} catch (final IOException e) {
 				Logger.error("Couldn't close previous document", e);
 			}
+			path = null;
 			pdDocument = null;
 			pdfRenderer = null;
 
@@ -119,11 +121,14 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 			clearDocument();
 
 			try {
+				path = file.getAbsolutePath();
 				pdDocument = Loader.loadPDF(file);
 				pdfRenderer = new PDFRenderer(pdDocument);
 				calculatePageHeights();
 			} catch (final IOException e) {
-
+				path = null;
+				pdDocument = null;
+				pdfRenderer = null;
 				Logger.error("Couldn't load document from " + file.getPath(), e);
 			}
 		}
@@ -201,4 +206,27 @@ public class PdfTab extends CharterScrollPane implements Initiable {
 		panel.setDocument(file);
 	}
 
+	public String getPath() {
+		return panel.path;
+	}
+
+	public double getPositionY() {
+		return panel.y;
+	}
+
+	public int getScalePower() {
+		return panel.scalePower;
+	}
+
+	public void setPdf(final String path, final double y, final int scalePower) {
+		if (path == null) {
+			return;
+		}
+
+		setDocument(new File(path));
+		if (panel.pdDocument != null) {
+			panel.y = y;
+			panel.scalePower = scalePower;
+		}
+	}
 }

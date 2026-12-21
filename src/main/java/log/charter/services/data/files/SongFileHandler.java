@@ -19,6 +19,7 @@ import log.charter.data.song.Showlight;
 import log.charter.data.song.vocals.VocalPath;
 import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.CharterFrame;
+import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.gui.components.utils.ComponentUtils.ConfirmAnswer;
@@ -50,6 +51,7 @@ public class SongFileHandler {
 	private ChartValidator chartValidator;
 	private ExistingProjectImporter existingProjectImporter;
 	private ModeManager modeManager;
+	private PdfTab pdfTab;
 	private ProjectAudioHandler projectAudioHandler;
 	private TextTab textTab;
 	private UndoSystem undoSystem;
@@ -167,7 +169,7 @@ public class SongFileHandler {
 		arrangementFixer.fixArrangements();
 
 		final ChartProject project = new ChartProject(chartTimeHandler.time(), modeManager.getMode(), chartData,
-				chartData.songChart, projectAudioHandler.getSelectedStem(), textTab.getText());
+				chartData.songChart, projectAudioHandler.getSelectedStem(), pdfTab, textTab.getText());
 		final String xml = writeChartProject(project);
 		RW.write(new File(chartData.path, chartData.projectFileName), xml, "UTF-8");
 
