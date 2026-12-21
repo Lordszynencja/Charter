@@ -1,5 +1,8 @@
 package log.charter.util;
 
+import static java.lang.Math.max;
+import static java.lang.Math.min;
+
 import java.awt.Color;
 
 public class ColorUtils {
@@ -27,6 +30,10 @@ public class ColorUtils {
 
 	public static Color setAlpha(final Color c, final int alpha) {
 		return new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha);
+	}
+
+	public static Color setAlphaDouble(final Color c, final double alpha) {
+		return setAlpha(c, min(255, max(0, (int) (alpha * 255))));
 	}
 
 	public static Color transparent(final Color c) {
