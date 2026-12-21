@@ -1,5 +1,6 @@
 package log.charter.data.config;
 
+import static java.util.Arrays.asList;
 import static log.charter.data.config.values.accessors.BooleanValueAccessor.forBoolean;
 import static log.charter.data.config.values.accessors.EnumValueAccessor.forEnum;
 import static log.charter.data.config.values.accessors.IntValueAccessor.forInteger;
@@ -8,6 +9,7 @@ import static log.charter.io.Logger.error;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -28,8 +30,6 @@ import log.charter.util.RW;
 import log.charter.util.Utils;
 
 public class Config {
-	private static final String configPath = Utils.defaultConfigDir + "config.ini";
-
 	public static String language = "English";
 	public static boolean defaultEofShortcuts = false;
 
@@ -45,56 +45,125 @@ public class Config {
 
 	private static boolean changed = false;
 
-	private static final Map<String, ValueAccessor> valueAccessors = new HashMap<>();
+	private static class ValueAccessorsHolder {
+		private final String path;
+		private final Map<String, ValueAccessor> valueAccessors = new HashMap<>();
 
-	static {
-		// current variables
-		valueAccessors.put("language", forString(v -> language = v, () -> language, language));
+		public ValueAccessorsHolder(final String path) {
+			this.path = path;
+		}
 
-		valueAccessors.put("baseAudioFormat",
-				forEnum(SoundFileType.class, v -> baseAudioFormat = v, () -> baseAudioFormat, baseAudioFormat));
-		valueAccessors.put("showTempoInsteadOfBPM",
-				forBoolean(v -> showTempoInsteadOfBPM = v, () -> showTempoInsteadOfBPM, showTempoInsteadOfBPM));
-		valueAccessors.put("showChordIds", forBoolean(v -> showChordIds = v, () -> showChordIds, showChordIds));
-		valueAccessors.put("backupDelay", forInteger(v -> backupDelay = v, () -> backupDelay, backupDelay));
-
-		valueAccessors.put("zoomLvl", forInteger(v -> zoomLvl = v, () -> zoomLvl, zoomLvl));
-		valueAccessors.put("stretchedMusicSpeed",
-				forInteger(v -> stretchedMusicSpeed = v, () -> stretchedMusicSpeed, stretchedMusicSpeed));
-
-		valueAccessors.put("selectNotesByTails",
-				forBoolean(v -> selectNotesByTails = v, () -> selectNotesByTails, selectNotesByTails));
-		valueAccessors.put("showNoteNames", forBoolean(v -> showNoteNames = v, () -> showNoteNames, showNoteNames));
-
-		AudioConfig.init(valueAccessors, "audio");
-		DebugConfig.init(valueAccessors, "debug");
-		GPConfig.init(valueAccessors, "gp");
-		GridConfig.init(valueAccessors, "grid");
-		InstrumentConfig.init(valueAccessors, "instrument");
-		NoteDistanceConfig.init(valueAccessors, "noteDistance");
-		PassFiltersConfig.init(valueAccessors, "passFilters");
-		PathsConfig.init(valueAccessors, "paths");
-		SecretsConfig.init(valueAccessors, "secrets");
-		WindowStateConfig.init(valueAccessors, "windowState");
-	}
-
-	private static void readConfigFrom(final String path) {
-		for (final Entry<String, String> configVal : RW.readConfig(path, false).entrySet()) {
-			try {
-				final ValueAccessor valueAccessor = valueAccessors.get(configVal.getKey());
-				if (valueAccessor == null) {
-					continue;
-				}
-
-				valueAccessor.set(configVal.getValue());
-			} catch (final Throwable t) {
-				error("wrong config line " + configVal.getKey() + "=" + configVal.getValue(), t);
+		private void addAccessor(final String label, final ValueAccessor valueAccessor) {
+			if (valueAccessors.containsKey(label)) {
+				throw new IllegalArgumentException("Doubled config label " + label);
 			}
+
+			valueAccessors.put(label, valueAccessor);
+		}
+
+		public void readFile() {
+			for (final Entry<String, String> configVal : RW.readConfig(path, false).entrySet()) {
+				try {
+					final ValueAccessor valueAccessor = valueAccessors.get(configVal.getKey());
+					if (valueAccessor == null) {
+						continue;
+					}
+
+					valueAccessor.set(configVal.getValue());
+				} catch (final Throwable t) {
+					error("wrong config line " + configVal.getKey() + "=" + configVal.getValue(), t);
+				}
+			}
+		}
+
+		private void saveFile() {
+			final Map<String, String> config = new HashMap<>();
+			valueAccessors.forEach((name, accessor) -> accessor.saveTo(config, name));
+
+			new File(path).getParentFile().mkdirs();
+			RW.writeConfig(path, config);
 		}
 	}
 
+	private static final ValueAccessorsHolder config = new ValueAccessorsHolder(Utils.defaultConfigDir + "config.ini") {
+		@Override
+		public void readFile() {
+			final Map<String, ValueAccessor> allAccessors = getJoined();
+
+			for (final Entry<String, String> configVal : RW.readConfig(super.path, false).entrySet()) {
+				try {
+					final ValueAccessor valueAccessor = allAccessors.get(configVal.getKey());
+					if (valueAccessor == null) {
+						continue;
+					}
+
+					valueAccessor.set(configVal.getValue());
+				} catch (final Throwable t) {
+					error("wrong config line " + configVal.getKey() + "=" + configVal.getValue(), t);
+				}
+			}
+		}
+	};
+	private static final ValueAccessorsHolder debug = new ValueAccessorsHolder(Utils.defaultConfigDir + "debug.ini");
+	private static final ValueAccessorsHolder variables = new ValueAccessorsHolder(
+			Utils.defaultConfigDir + "variables.ini");
+
+	private static final List<ValueAccessorsHolder> accessorHolders = asList(config, debug, variables);
+
+	public static void config(final String label, final ValueAccessor valueAccessor) {
+		config.addAccessor(label, valueAccessor);
+	}
+
+	public static void debug(final String label, final ValueAccessor valueAccessor) {
+		debug.addAccessor(label, valueAccessor);
+	}
+
+	public static void variables(final String label, final ValueAccessor valueAccessor) {
+		variables.addAccessor(label, valueAccessor);
+	}
+
+	private static Map<String, ValueAccessor> getJoined() {
+		final Map<String, ValueAccessor> valueAccessors = new HashMap<>();
+		for (final ValueAccessorsHolder accessorHolder : accessorHolders) {
+			valueAccessors.putAll(accessorHolder.valueAccessors);
+		}
+
+		return valueAccessors;
+	}
+
+	static {
+		// current variables
+		config("language", forString(v -> language = v, () -> language, language));
+
+		config("baseAudioFormat",
+				forEnum(SoundFileType.class, v -> baseAudioFormat = v, () -> baseAudioFormat, baseAudioFormat));
+		config("showTempoInsteadOfBPM",
+				forBoolean(v -> showTempoInsteadOfBPM = v, () -> showTempoInsteadOfBPM, showTempoInsteadOfBPM));
+		config("showChordIds", forBoolean(v -> showChordIds = v, () -> showChordIds, showChordIds));
+		config("backupDelay", forInteger(v -> backupDelay = v, () -> backupDelay, backupDelay));
+
+		variables("zoomLvl", forInteger(v -> zoomLvl = v, () -> zoomLvl, zoomLvl));
+		variables("stretchedMusicSpeed",
+				forInteger(v -> stretchedMusicSpeed = v, () -> stretchedMusicSpeed, stretchedMusicSpeed));
+
+		config("selectNotesByTails",
+				forBoolean(v -> selectNotesByTails = v, () -> selectNotesByTails, selectNotesByTails));
+		variables("showNoteNames", forBoolean(v -> showNoteNames = v, () -> showNoteNames, showNoteNames));
+
+		AudioConfig.init("audio");
+		DebugConfig.init("debug");
+		GPConfig.init("gp");
+		GridConfig.init("grid");
+		InstrumentConfig.init("instrument");
+		NoteDistanceConfig.init("noteDistance");
+		PassFiltersConfig.init("passFilters");
+		PathsConfig.init("paths");
+		SecretsConfig.init("secrets");
+		WindowStateConfig.init("windowState");
+	}
+
 	public static void init() {
-		readConfigFrom(configPath);
+		accessorHolders.forEach(ValueAccessorsHolder::readFile);
 
 		markChanged();
 		save();
@@ -108,11 +177,7 @@ public class Config {
 			return;
 		}
 
-		final Map<String, String> config = new HashMap<>();
-		valueAccessors.forEach((name, accessor) -> accessor.saveTo(config, name));
-
-		new File(configPath).getParentFile().mkdirs();
-		RW.writeConfig(configPath, config);
+		accessorHolders.forEach(ValueAccessorsHolder::saveFile);
 
 		changed = false;
 	}

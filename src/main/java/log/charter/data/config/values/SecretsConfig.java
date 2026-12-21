@@ -1,12 +1,10 @@
 package log.charter.data.config.values;
 
+import static log.charter.data.config.Config.config;
 import static log.charter.data.config.values.accessors.BooleanValueAccessor.forBoolean;
 
 import java.time.LocalDate;
 import java.time.Month;
-import java.util.Map;
-
-import log.charter.data.config.values.accessors.ValueAccessor;
 
 public class SecretsConfig {
 	public static boolean optionsUnlocked = false;
@@ -15,11 +13,11 @@ public class SecretsConfig {
 	public static boolean explosions = true;
 	public static boolean explosionsShakyCam = false;
 
-	public static void init(final Map<String, ValueAccessor> valueAccessors, final String name) {
-		valueAccessors.put(name + ".aprilFoolsEnabled",
+	public static void init(final String name) {
+		config(name + ".aprilFoolsEnabled",
 				forBoolean(v -> aprilFoolsEnabled = v, () -> aprilFoolsEnabled, aprilFoolsEnabled));
-		valueAccessors.put(name + ".explosions", forBoolean(v -> explosions = v, () -> explosions, explosions));
-		valueAccessors.put(name + ".explosionsShakyCam",
+		config(name + ".explosions", forBoolean(v -> explosions = v, () -> explosions, explosions));
+		config(name + ".explosionsShakyCam",
 				forBoolean(v -> explosionsShakyCam = v, () -> explosionsShakyCam, explosionsShakyCam));
 	}
 
