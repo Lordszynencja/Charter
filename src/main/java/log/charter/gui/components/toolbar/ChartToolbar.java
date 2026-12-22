@@ -30,7 +30,6 @@ import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
 import javax.swing.plaf.basic.BasicGraphicsUtils;
 
-import log.charter.data.ChartData;
 import log.charter.data.GridType;
 import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.config.Config;
@@ -90,10 +89,8 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 
 	private ActionHandler actionHandler;
 	private AudioHandler audioHandler;
-	private ChartData chartData;
 	private CharterFrame charterFrame;
 	private ChartPanel chartPanel;
-	private ChartToolbar chartToolbar;
 	private ClapsHandler clapsHandler;
 	private KeyboardHandler keyboardHandler;
 	private MetronomeHandler metronomeHandler;
@@ -300,10 +297,6 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 		Config.markChanged();
 	}
 
-	private void openStemSettings() {
-		new AudioStemsSettings(chartData, charterFrame, chartToolbar, projectAudioHandler);
-	}
-
 	private BufferedImage resizeIcon(final BufferedImage icon, final int size) {
 		final int w = size * icon.getWidth() / icon.getHeight();
 		final int h = size;
@@ -335,14 +328,12 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 		volumeSlider.setBackground(getBackground());
 		volumeSlider.setToolTipText(tooltip.label());
 		volumeSlider.setEnabled(!muted);
-		addRightPressListener(volumeSlider, this::openStemSettings);
 
 		final FieldWithLabel<JSlider> field = new FieldWithLabel<>(label, inputSize * 2 / 3, inputSize * 3, inputSize,
 				volumeSlider, LabelPosition.LEFT_CLOSE);
 		field.label.setToolTipText(tooltip.label());
 		setIcon(field.label, resizeIcon(icon, inputSize));
 		addLeftPressListener(field.label, () -> toggleMute(field.label, volumeSlider, muteSetter, icon, mutedIcon));
-		addRightPressListener(field, this::openStemSettings);
 
 		add(field);
 		volumeSlider.setUI(new CharterSliderUI());

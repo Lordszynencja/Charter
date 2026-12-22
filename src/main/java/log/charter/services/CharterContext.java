@@ -22,6 +22,7 @@ import log.charter.gui.chartPanelDrawers.common.BeatsDrawer;
 import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils;
 import log.charter.gui.components.simple.ChartMap;
+import log.charter.gui.components.tabs.AudioTab;
 import log.charter.gui.components.tabs.HelpTab;
 import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
@@ -142,6 +143,7 @@ public class CharterContext {
 	private final WindowedPreviewHandler windowedPreviewHandler = new WindowedPreviewHandler();
 	private final WorkTimes workTimes = new WorkTimes();
 
+	private final AudioTab audioTab = new AudioTab();
 	private final CharterFrame charterFrame = new CharterFrame();
 	private final CharterMenuBar charterMenuBar = new CharterMenuBar();
 	private final ChartToolbar chartToolbar = new ChartToolbar();

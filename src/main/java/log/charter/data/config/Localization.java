@@ -52,6 +52,7 @@ public class Localization {
 		AUDIO_OUTPUT("Audio output"), //
 		AUDIO_OUTPUT_L_ID("Left output channel id"), //
 		AUDIO_OUTPUT_R_ID("Right output channel id"), //
+		AUDIO("Audio"), //
 		AUDIO_STEM_NAME("Audio stem name:"), //
 		AUDIO_STEM_NAME_CANT_BE_EMPTY("Audio stem name can't be empty"), //
 		AUDIO_STEM_SETTINGS("Audio stem settings"), //
@@ -327,6 +328,8 @@ public class Localization {
 		REARRANGE_VOCAL_PATHS("Rearrange vocal paths"), //
 		REDO("Redo"), //
 		REMOVE_GRID_TRIPLET("Remove grid triplet"), //
+		REMOVE_STEM_CONFIRMATION_TITLE("Remove stem?"), //
+		REMOVE_STEM_CONFIRMATION("Are you sure you want to remove stem %s?"), //
 		REWIND_TOOLTIP("Rewinds the song"), //
 		RS_SHOWLIGHTS_FILE("RS showlights file (XML)"), //
 		RS_SHOWLIGHTS("RS showlights"), //
