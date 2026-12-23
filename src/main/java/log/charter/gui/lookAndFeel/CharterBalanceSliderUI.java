@@ -77,8 +77,6 @@ public class CharterBalanceSliderUI extends CharterSliderUI {
 
 			AudioConfig.balance = slider.getValue();
 			Config.markChanged();
-			System.out.println("Balance: " + (AudioConfig.balance < 0 ? -AudioConfig.balance + "% L"
-					: AudioConfig.balance > 0 ? AudioConfig.balance + "% R" : "center"));
 			setColorBasedOnBalance();
 		}
 	}
