@@ -120,10 +120,8 @@ public enum Action {
 	SPECIAL_PASTE(GUITAR), //
 	SPEED_DECREASE(EditMode.nonEmpty), //
 	SPEED_DECREASE_FAST(EditMode.nonEmpty), //
-	SPEED_DECREASE_PRECISE(EditMode.nonEmpty), //
 	SPEED_INCREASE(EditMode.nonEmpty), //
 	SPEED_INCREASE_FAST(EditMode.nonEmpty), //
-	SPEED_INCREASE_PRECISE(EditMode.nonEmpty), //
 	STRING_1(TEMPO_MAP, GUITAR), //
 	STRING_2(TEMPO_MAP, GUITAR), //
 	STRING_3(TEMPO_MAP, GUITAR), //

@@ -30,6 +30,7 @@ import log.charter.gui.components.containers.CharterTabbedPane;
 import log.charter.gui.components.containers.CharterTabbedPane.Tab;
 import log.charter.gui.components.preview3D.Preview3DPanel;
 import log.charter.gui.components.simple.ChartMap;
+import log.charter.gui.components.tabs.AudioTab;
 import log.charter.gui.components.tabs.HelpTab;
 import log.charter.gui.components.tabs.PdfTab;
 import log.charter.gui.components.tabs.TextTab;
@@ -57,11 +58,12 @@ import net.sf.image4j.codec.ico.ICODecoder;
 
 public class CharterFrame extends JFrame implements Initiable {
 	public enum TabType {
-		QUICK_EDIT, CHORD_TEMPLATES, ERRORS, PREVIEW_3D, TEXT, PDF, HELP
+		QUICK_EDIT, CHORD_TEMPLATES, AUDIO, ERRORS, PREVIEW_3D, TEXT, PDF, HELP
 	}
 
 	private static final long serialVersionUID = 3603305480386377813L;
 
+	private AudioTab audioTab;
 	private ChartData chartData;
 	private CharterContext charterContext;
 	private ChordTemplatesEditorTab chordTemplatesEditorTab;
@@ -101,16 +103,17 @@ public class CharterFrame extends JFrame implements Initiable {
 
 	private List<TabType> getTabsOrder() {
 		if (SystemType.is(MAC)) {
-			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.ERRORS, TabType.TEXT, TabType.PDF,
-					TabType.HELP);
-		} else {
-			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.ERRORS, TabType.PREVIEW_3D, TabType.TEXT,
+			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.AUDIO, TabType.ERRORS, TabType.TEXT,
 					TabType.PDF, TabType.HELP);
+		} else {
+			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.AUDIO, TabType.ERRORS,
+					TabType.PREVIEW_3D, TabType.TEXT, TabType.PDF, TabType.HELP);
 		}
 	}
 
 	private Function<TabType, Tab> makeTabGenerator(final Tab errorsParentTab) {
 		return type -> switch (type) {
+			case AUDIO -> new Tab(Label.AUDIO, new CharterScrollPane(audioTab));
 			case CHORD_TEMPLATES ->
 				new Tab(Label.TAB_CHORD_TEMPLATES_EDITOR, new CharterScrollPane(chordTemplatesEditorTab));
 			case ERRORS -> errorsParentTab;
@@ -170,6 +173,7 @@ public class CharterFrame extends JFrame implements Initiable {
 		BendEditorGraph.recalculateSizes();
 		ChordTemplatePreview.recalculateSizes();
 
+		audioTab.recalculateSizes();
 		chartToolbar.recalculateSizes();
 		charterMenuBar.refreshMenus();
 		currentSelectionEditor.recalculateSizes();

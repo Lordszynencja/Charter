@@ -1,6 +1,7 @@
 package log.charter.gui.components.preview3D.drawers;
 
 import static log.charter.util.CollectionUtils.lastBefore;
+import static log.charter.util.ColorUtils.setAlphaDouble;
 
 import java.awt.Color;
 import java.util.List;
@@ -103,14 +104,30 @@ public class Preview3DLyricsDrawer {
 		final List<Vocal> vocals = chartData.currentVocals().vocals;
 		final Integer currentVocalId = lastBefore(vocals, FractionalPosition.fromTime(chartData.beats(), time))
 				.findId();
+
+		final int nextLineStart;
 		if (currentVocalId == null) {
+			nextLineStart = 0;
+		} else {
+			nextLineStart = findLineEnd(vocals, currentVocalId) + 1;
+		}
+		if (nextLineStart >= vocals.size()) {
+			return;
+		}
+		final double nextLineStartTime = vocals.get(nextLineStart).position().toPosition(chartData.beats()).position();
+		if (nextLineStartTime >= time + 2000) {
 			return;
 		}
 
-		final int nextLineStart = findLineStart(vocals, findLineEnd(vocals, currentVocalId) + 1);
 		final int nextLineEnd = findLineEnd(vocals, nextLineStart);
+
+		final boolean showAsFirst = nextLineStart == 0
+				|| vocals.get(nextLineStart - 1).endPosition(chartData.beats()) < time - 100;
+
 		final String textToDo = getLineFromTo(nextLineStart, nextLineEnd);
-		drawText(shadersHolder, textToDo, ColorLabel.PREVIEW_3D_LYRICS.color(), -0.6, 0.7 - 0.14 * textSizeMultiplier,
+		final Color color = setAlphaDouble(ColorLabel.PREVIEW_3D_LYRICS.color(),
+				(2 - (nextLineStartTime - time) / 1000));
+		drawText(shadersHolder, textToDo, color, -0.6, 0.7 - (showAsFirst ? 0 : 0.14 * textSizeMultiplier),
 				0.1 * textSizeMultiplier, aspectRatio);
 	}
 

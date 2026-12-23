@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 
 import log.charter.data.config.ChartPanelColors.ColorLabel;
@@ -66,12 +67,14 @@ public class CharterSelect<T> extends JComboBox<CharterSelect.ItemHolder<T>> {
 
 	private static final long serialVersionUID = 1L;
 
-	private final List<T> items;
+	private final Function<T, String> labelGenerator;
+	private List<T> items;
 
 	public CharterSelect(final List<T> items, final T item, final Function<T, String> labelGenerator,
 			final Consumer<T> onPick) {
 		super(pack(items, labelGenerator == null ? defaultLabelGenerator() : labelGenerator));
 
+		this.labelGenerator = labelGenerator == null ? defaultLabelGenerator() : labelGenerator;
 		this.items = items;
 		setSelectedIndex(findSelectedIndex(item));
 
@@ -119,5 +122,19 @@ public class CharterSelect<T> extends JComboBox<CharterSelect.ItemHolder<T>> {
 
 	public void setSelectedValue(final T value) {
 		setSelectedIndex(findSelectedIndex(value));
+	}
+
+	public void changeItemList(final List<T> newItems) {
+		items = newItems;
+
+		final DefaultComboBoxModel<ItemHolder<T>> model = (DefaultComboBoxModel<ItemHolder<T>>) getModel();
+		model.removeAllElements();
+		model.addAll(pack(items, labelGenerator));
+
+		setSelectedIndex(0);
+	}
+
+	public void changeItemList(final T[] newItems) {
+		changeItemList(asList(newItems));
 	}
 }

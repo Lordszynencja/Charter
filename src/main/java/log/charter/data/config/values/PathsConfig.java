@@ -1,13 +1,12 @@
 package log.charter.data.config.values;
 
+import static log.charter.data.config.Config.config;
+import static log.charter.data.config.Config.variables;
 import static log.charter.data.config.values.accessors.StringValueAccessor.forString;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-
-import log.charter.data.config.values.accessors.ValueAccessor;
 
 public class PathsConfig {
 	private static String lastDir = "";
@@ -53,12 +52,12 @@ public class PathsConfig {
 		return String.join(";", lastPaths);
 	}
 
-	public static void init(final Map<String, ValueAccessor> valueAccessors, final String name) {
-		valueAccessors.put(name + ".lastDir", forString(v -> lastDir = v, () -> lastDir, lastDir));
-		valueAccessors.put(name + ".lastPath", forString(v -> lastPath = v, () -> lastPath, lastPath));
-		valueAccessors.put(name + ".musicPath", forString(v -> musicPath = v, () -> musicPath, musicPath));
-		valueAccessors.put(name + ".songsPath", forString(v -> songsPath = v, () -> songsPath, songsPath));
-		valueAccessors.put(name + ".gpFilesPath", forString(v -> gpFilesPath = v, () -> gpFilesPath, gpFilesPath));
-		valueAccessors.put(name + ".lastPaths", forString(PathsConfig::lastPaths, PathsConfig::lastPaths, ""));
+	public static void init(final String name) {
+		variables(name + ".lastDir", forString(v -> lastDir = v, () -> lastDir, lastDir));
+		variables(name + ".lastPath", forString(v -> lastPath = v, () -> lastPath, lastPath));
+		config(name + ".musicPath", forString(v -> musicPath = v, () -> musicPath, musicPath));
+		config(name + ".songsPath", forString(v -> songsPath = v, () -> songsPath, songsPath));
+		config(name + ".gpFilesPath", forString(v -> gpFilesPath = v, () -> gpFilesPath, gpFilesPath));
+		variables(name + ".lastPaths", forString(PathsConfig::lastPaths, PathsConfig::lastPaths, ""));
 	}
 }

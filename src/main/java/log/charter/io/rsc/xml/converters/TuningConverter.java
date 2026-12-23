@@ -82,10 +82,7 @@ public class TuningConverter implements Converter {
 			}
 		}
 
-		type = TuningType.fromTuning(tuning);
-		if (type != TuningType.CUSTOM) {
-			return new Tuning(type, strings);
-		}
+		type = TuningType.CUSTOM;
 		return new Tuning(type, strings, tuning);
 	}
 

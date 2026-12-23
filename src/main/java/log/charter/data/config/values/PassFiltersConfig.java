@@ -1,12 +1,10 @@
 package log.charter.data.config.values;
 
+import static log.charter.data.config.Config.variables;
 import static log.charter.data.config.values.accessors.DoubleValueAccessor.forDouble;
 import static log.charter.data.config.values.accessors.EnumValueAccessor.forEnum;
 import static log.charter.data.config.values.accessors.IntValueAccessor.forInteger;
 
-import java.util.Map;
-
-import log.charter.data.config.values.accessors.ValueAccessor;
 import log.charter.sound.effects.Effect;
 import log.charter.sound.effects.pass.PassFilterAlgorithm;
 import log.charter.sound.effects.pass.band.BandPassFilterBessel;
@@ -39,33 +37,31 @@ public class PassFiltersConfig {
 	public static double highPassFrequency = 880;
 	public static double highPassRippleDb = 1;
 
-	public static void init(final Map<String, ValueAccessor> valueAccessors, final String name) {
-		valueAccessors.put(name + ".lowPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> lowPassAlgorithm = v,
+	public static void init(final String name) {
+		variables(name + ".lowPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> lowPassAlgorithm = v,
 				() -> lowPassAlgorithm, lowPassAlgorithm));
-		valueAccessors.put(name + ".lowPassOrder", forInteger(v -> lowPassOrder = v, () -> lowPassOrder, lowPassOrder));
-		valueAccessors.put(name + ".lowPassFrequency",
+		variables(name + ".lowPassOrder", forInteger(v -> lowPassOrder = v, () -> lowPassOrder, lowPassOrder));
+		variables(name + ".lowPassFrequency",
 				forDouble(v -> lowPassFrequency = v, () -> lowPassFrequency, lowPassFrequency));
-		valueAccessors.put(name + ".lowPassRippleDb",
+		variables(name + ".lowPassRippleDb",
 				forDouble(v -> lowPassRippleDb = v, () -> lowPassRippleDb, lowPassRippleDb));
 
-		valueAccessors.put(name + ".bandPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> bandPassAlgorithm = v,
+		variables(name + ".bandPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> bandPassAlgorithm = v,
 				() -> bandPassAlgorithm, bandPassAlgorithm));
-		valueAccessors.put(name + ".bandPassOrder",
-				forInteger(v -> bandPassOrder = v, () -> bandPassOrder, bandPassOrder));
-		valueAccessors.put(name + ".bandPassCenterFrequency",
+		variables(name + ".bandPassOrder", forInteger(v -> bandPassOrder = v, () -> bandPassOrder, bandPassOrder));
+		variables(name + ".bandPassCenterFrequency",
 				forDouble(v -> bandPassCenterFrequency = v, () -> bandPassCenterFrequency, bandPassCenterFrequency));
-		valueAccessors.put(name + ".bandPassFrequencyWidth",
+		variables(name + ".bandPassFrequencyWidth",
 				forDouble(v -> bandPassFrequencyWidth = v, () -> bandPassFrequencyWidth, bandPassFrequencyWidth));
-		valueAccessors.put(name + ".bandPassRippleDb",
+		variables(name + ".bandPassRippleDb",
 				forDouble(v -> bandPassRippleDb = v, () -> bandPassRippleDb, bandPassRippleDb));
 
-		valueAccessors.put(name + ".highPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> highPassAlgorithm = v,
+		variables(name + ".highPassAlgorithm", forEnum(PassFilterAlgorithm.class, v -> highPassAlgorithm = v,
 				() -> highPassAlgorithm, highPassAlgorithm));
-		valueAccessors.put(name + ".highPassOrder",
-				forInteger(v -> highPassOrder = v, () -> highPassOrder, highPassOrder));
-		valueAccessors.put(name + ".highPassFrequency",
+		variables(name + ".highPassOrder", forInteger(v -> highPassOrder = v, () -> highPassOrder, highPassOrder));
+		variables(name + ".highPassFrequency",
 				forDouble(v -> highPassFrequency = v, () -> highPassFrequency, highPassFrequency));
-		valueAccessors.put(name + ".highPassRippleDb",
+		variables(name + ".highPassRippleDb",
 				forDouble(v -> highPassRippleDb = v, () -> highPassRippleDb, highPassRippleDb));
 	}
 

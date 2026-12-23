@@ -52,11 +52,13 @@ public class Localization {
 		AUDIO_OUTPUT("Audio output"), //
 		AUDIO_OUTPUT_L_ID("Left output channel id"), //
 		AUDIO_OUTPUT_R_ID("Right output channel id"), //
+		AUDIO("Audio"), //
 		AUDIO_STEM_NAME("Audio stem name:"), //
 		AUDIO_STEM_NAME_CANT_BE_EMPTY("Audio stem name can't be empty"), //
 		AUDIO_STEM_SETTINGS("Audio stem settings"), //
 		AUDIO_STEMS("Audio stems"), //
 		BACKUP_DELAY_S("Backup delay (s)"), //
+		BALANCE("Balance"), //
 		BAND_PASS("Band"), //
 		BAND_PASS_SETTINGS("Band pass settings"), //
 		BAND_PASS_TOOLTIP(
@@ -327,6 +329,8 @@ public class Localization {
 		REARRANGE_VOCAL_PATHS("Rearrange vocal paths"), //
 		REDO("Redo"), //
 		REMOVE_GRID_TRIPLET("Remove grid triplet"), //
+		REMOVE_STEM_CONFIRMATION_TITLE("Remove stem?"), //
+		REMOVE_STEM_CONFIRMATION("Are you sure you want to remove stem %s?"), //
 		REWIND_TOOLTIP("Rewinds the song"), //
 		RS_SHOWLIGHTS_FILE("RS showlights file (XML)"), //
 		RS_SHOWLIGHTS("RS showlights"), //
@@ -439,10 +443,8 @@ public class Localization {
 		SPECIAL_PASTE("Special paste"), //
 		SPEED_DECREASE("Decrease speed"), //
 		SPEED_DECREASE_FAST("Decrease speed fast"), //
-		SPEED_DECREASE_PRECISE("Decrease speed precise"), //
 		SPEED_INCREASE("Increase speed"), //
 		SPEED_INCREASE_FAST("Increase speed fast"), //
-		SPEED_INCREASE_PRECISE("Increase speed precise"), //
 		SQUASH_LEVELS("Squash levels"), //
 		STARTING_TONE("Starting tone"), //
 		STUDYING_AUDIO("Studying audio: %s"), //

@@ -53,7 +53,9 @@ public class HandShapePane extends RowedDialog {
 		addForceArpeggioInRS();
 		addEditor();
 
-		addDefaultFinish(inputSize * 16, SaverWithStatus.defaultFor(this::saveAndExit),
+		final int rows = 11 + data.currentStrings();
+
+		addDefaultFinish(inputSize * rows, SaverWithStatus.defaultFor(this::saveAndExit),
 				SaverWithStatus.defaultFor(onCancel), true);
 	}
 

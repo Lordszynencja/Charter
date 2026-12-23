@@ -23,7 +23,7 @@ public class GP7NoteCreator {
 		final double endTime = endPosition.position(beats);
 		final int bendTime = (int) (startTime * (100 - offset) + endTime * offset) / 100;
 		final FractionalPosition bendPosition = FractionalPosition.fromTime(beats, bendTime);
-		final BigDecimal bendValue = new BigDecimal(value / 25).setScale(2, RoundingMode.HALF_UP);
+		final BigDecimal bendValue = new BigDecimal(value / 50).setScale(2, RoundingMode.HALF_UP);
 
 		return new BendValue(bendPosition, bendValue);
 	}

@@ -181,6 +181,14 @@ public class AudioHandler {
 		playMusic(projectAudioHandler.getAudio());
 	}
 
+	public void playMusic() {
+		if (songPlayer != null) {
+			stopMusic();
+		}
+
+		playMusic(projectAudioHandler.getAudio());
+	}
+
 	public void frame() {
 		final int speedBefore = speed;
 		final int configSpeedBefore = Config.stretchedMusicSpeed;

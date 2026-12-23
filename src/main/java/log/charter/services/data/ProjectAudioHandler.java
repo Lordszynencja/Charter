@@ -12,8 +12,10 @@ import log.charter.data.song.Stem;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.components.simple.LoadingDialog;
+import log.charter.gui.components.tabs.AudioTab;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.io.Logger;
+import log.charter.services.audio.AudioHandler;
 import log.charter.services.data.files.SongFilesBackuper;
 import log.charter.sound.SoundFileType;
 import log.charter.sound.data.AudioData;
@@ -32,6 +34,8 @@ public class ProjectAudioHandler {
 		return "song." + defaultWrittenFileType().extension;
 	}
 
+	private AudioTab audioTab;
+	private AudioHandler audioHandler;
 	private ChartData chartData;
 	private CharterFrame charterFrame;
 	private WaveFormDrawer waveFormDrawer;
@@ -100,12 +104,16 @@ public class ProjectAudioHandler {
 
 				stems.add(addOffsetForAudio(stem.offset, stemAudioData.data));
 			}
+
 			dialog.addProgress(Label.LOADING_DONE);
+
+			audioTab.refreshStems();
 		}, "Loading stems");
 	}
 
 	public void addStem(final AudioData audioData) {
 		stems.add(audioData);
+		audioTab.refreshStems();
 	}
 
 	public void removeStem(final int stem) {
@@ -115,6 +123,17 @@ public class ProjectAudioHandler {
 
 		stems.remove(stem);
 		chartData.songChart.stems.remove(stem);
+
+		final boolean removedPlayedAudio = stem == selectedStem;
+		if (stem < selectedStem) {
+			selectedStem--;
+		} else if (stem == selectedStem) {
+			selectedStem = -1;
+		}
+
+		if (audioHandler.isPlaying() && removedPlayedAudio) {
+			audioHandler.playMusic();
+		}
 	}
 
 	public int getSelectedStem() {
@@ -127,7 +146,12 @@ public class ProjectAudioHandler {
 		} else {
 			selectedStem = stem;
 		}
+
 		waveFormDrawer.recalculateMap();
+
+		if (audioHandler.isPlaying()) {
+			audioHandler.playMusic();
+		}
 	}
 
 	public void changeStemsOffset(final double offsetChange) {

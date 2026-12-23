@@ -429,10 +429,8 @@ public class ActionHandler implements Initiable {
 		actionHandlers.put(Action.SPECIAL_PASTE, copyManager::specialPaste);
 		actionHandlers.put(Action.SPEED_DECREASE, () -> changeSpeed(-5));
 		actionHandlers.put(Action.SPEED_DECREASE_FAST, () -> changeSpeed(-25));
-		actionHandlers.put(Action.SPEED_DECREASE_PRECISE, () -> changeSpeed(-1));
 		actionHandlers.put(Action.SPEED_INCREASE, () -> changeSpeed(5));
 		actionHandlers.put(Action.SPEED_INCREASE_FAST, () -> changeSpeed(25));
-		actionHandlers.put(Action.SPEED_INCREASE_PRECISE, () -> changeSpeed(1));
 		actionHandlers.put(Action.STRING_1, () -> currentSelectionEditor.toggleString(0));
 		actionHandlers.put(Action.STRING_2, () -> currentSelectionEditor.toggleString(1));
 		actionHandlers.put(Action.STRING_3, () -> currentSelectionEditor.toggleString(2));
@@ -515,10 +513,8 @@ public class ActionHandler implements Initiable {
 			Action.PLAY_AUDIO, //
 			Action.SPEED_DECREASE, //
 			Action.SPEED_DECREASE_FAST, //
-			Action.SPEED_DECREASE_PRECISE, //
 			Action.SPEED_INCREASE, //
 			Action.SPEED_INCREASE_FAST, //
-			Action.SPEED_INCREASE_PRECISE, //
 			Action.TOGGLE_CLAPS, //
 			Action.TOGGLE_METRONOME, //
 			Action.TOGGLE_MIDI, //
@@ -552,10 +548,8 @@ public class ActionHandler implements Initiable {
 			Action.SLOW_FORWARD, //
 			Action.SPEED_DECREASE, //
 			Action.SPEED_DECREASE_FAST, //
-			Action.SPEED_DECREASE_PRECISE, //
 			Action.SPEED_INCREASE, //
 			Action.SPEED_INCREASE_FAST, //
-			Action.SPEED_INCREASE_PRECISE, //
 			Action.STRING_1, //
 			Action.STRING_2, //
 			Action.STRING_3, //

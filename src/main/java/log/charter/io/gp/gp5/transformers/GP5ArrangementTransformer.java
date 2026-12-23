@@ -46,7 +46,8 @@ public class GP5ArrangementTransformer {
 			convertedTuning[string] = gpTuning[gpStringPosition] - 40 - getStringDistance(string, strings) + capo
 					+ (bass ? 12 : 0);
 		}
-		final TuningType tuningType = TuningType.fromTuning(convertedTuning);
+		final TuningType tuningType = TuningType.fromTuning(convertedTuning,
+				TuningType.getTuningTypesAvailable(bass, strings));
 
 		return new Tuning(tuningType, strings, convertedTuning);
 	}
