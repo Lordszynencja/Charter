@@ -1,6 +1,7 @@
 package log.charter.sound.system.data;
 
 import static java.lang.Math.min;
+import static log.charter.data.config.values.AudioConfig.balance;
 
 import java.util.function.DoubleSupplier;
 
@@ -82,10 +83,13 @@ public class Player {
 
 	private void setVolume(final float[][] samples) {
 		final float volumeValue = volume == null ? 0.5f : (float) volume.getAsDouble() * 0.5f;
+		final float lVolume = volumeValue * (balance > 0 ? (1 - balance / 100.0f) : 1f);
+		final float rVolume = volumeValue * (balance < 0 ? (1 + balance / 100.0f) : 1f);
 
 		for (int channel = 0; channel < samples.length; channel++) {
+			final float channelVolume = (channel % 2 == 0 ? lVolume : rVolume);
 			for (int i = 0; i < samples[channel].length; i++) {
-				samples[channel][i] *= volumeValue;
+				samples[channel][i] *= channelVolume;
 			}
 		}
 	}

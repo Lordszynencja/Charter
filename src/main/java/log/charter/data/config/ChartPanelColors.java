@@ -35,6 +35,9 @@ public class ChartPanelColors {
 		BASE_BUTTON(112, 112, 112), //
 		BASE_BORDER(82, 82, 82), //
 
+		AUDIO_BALANCE_CENTER(0, 255, 0), //
+		AUDIO_BALANCE_LIMIT(255, 0, 0), //
+
 		NOTE_BACKGROUND(16, 16, 16), //
 		NOTE_ADD_LINE(0, 255, 0), //
 		LANE(20, 21, 23), //

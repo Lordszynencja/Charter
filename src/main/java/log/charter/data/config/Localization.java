@@ -58,6 +58,7 @@ public class Localization {
 		AUDIO_STEM_SETTINGS("Audio stem settings"), //
 		AUDIO_STEMS("Audio stems"), //
 		BACKUP_DELAY_S("Backup delay (s)"), //
+		BALANCE("Balance"), //
 		BAND_PASS("Band"), //
 		BAND_PASS_SETTINGS("Band pass settings"), //
 		BAND_PASS_TOOLTIP(

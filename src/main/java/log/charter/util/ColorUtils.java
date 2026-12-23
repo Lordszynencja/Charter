@@ -2,6 +2,7 @@ package log.charter.util;
 
 import static java.lang.Math.max;
 import static java.lang.Math.min;
+import static java.lang.Math.sqrt;
 
 import java.awt.Color;
 
@@ -26,6 +27,16 @@ public class ColorUtils {
 		final int green = (int) (c0.getGreen() * (1 - mix) + c1.getGreen() * mix);
 		final int blue = (int) (c0.getBlue() * (1 - mix) + c1.getBlue() * mix);
 		return new Color(red, green, blue);
+	}
+
+	public static Color mixSquared(final Color c0, final Color c1, final double mix) {
+		final double a = sqrt(1 - mix);
+		final double b = sqrt(mix);
+
+		final int red = (int) (c0.getRed() * a + c1.getRed() * b);
+		final int green = (int) (c0.getGreen() * a + c1.getGreen() * b);
+		final int blue = (int) (c0.getBlue() * a + c1.getBlue() * b);
+		return new Color(clamp(red), clamp(green), clamp(blue));
 	}
 
 	public static Color setAlpha(final Color c, final int alpha) {

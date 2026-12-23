@@ -21,7 +21,7 @@ public class CharterSliderUI extends MetalSliderUI {
 		thumbRect.setSize(size, size);
 	}
 
-	private void setupGraphics(final Graphics2D g2d) {
+	protected void setupGraphics(final Graphics2D g2d) {
 		QualitySettingsFor2D.setQuality(g2d);
 	}
 
@@ -46,7 +46,7 @@ public class CharterSliderUI extends MetalSliderUI {
 		g2d.fillOval(thumbRect.x, thumbRect.y, thumbRect.width, thumbRect.height);
 	}
 
-	private int trackWidth() {
+	protected int trackWidth() {
 		return getAsOdd(min(inputSize / 10, min(slider.getHeight() / 3, slider.getWidth() / 3)));
 	}
 

@@ -33,6 +33,7 @@ public class AudioConfig {
 	public static boolean volumeMute = false;
 	public static double sfxVolume = 1;
 	public static boolean sfxVolumeMute = false;
+	public static int balance = 0;
 
 	public static void init(final String name) {
 		config(name + ".outSystem", forEnum(AudioSystemType.class, v -> outSystem = v, () -> outSystem, outSystem));
@@ -59,6 +60,7 @@ public class AudioConfig {
 		variables(name + ".volumeMute", forBoolean(v -> volumeMute = v, () -> volumeMute, volumeMute));
 		variables(name + ".sfxVolume", forDouble(v -> sfxVolume = v, () -> sfxVolume, sfxVolume));
 		variables(name + ".sfxVolumeMute", forBoolean(v -> sfxVolumeMute = v, () -> sfxVolumeMute, sfxVolumeMute));
+		variables(name + ".balance", forInteger(v -> balance = v, () -> balance, balance));
 	}
 
 	public static double getSfxVolumeWithMute() {

@@ -19,6 +19,7 @@ import javax.swing.JSlider;
 
 import log.charter.data.ChartData;
 import log.charter.data.config.ChartPanelColors.ColorLabel;
+import log.charter.data.config.Config;
 import log.charter.data.config.Localization.Label;
 import log.charter.data.config.values.AudioConfig;
 import log.charter.data.song.Stem;
@@ -32,6 +33,8 @@ import log.charter.gui.components.utils.ComponentUtils.ConfirmAnswer;
 import log.charter.gui.components.utils.PaneSizesBuilder;
 import log.charter.gui.components.utils.RowedPosition;
 import log.charter.gui.components.utils.validators.BigDecimalValueValidator;
+import log.charter.gui.lookAndFeel.CharterBalanceSliderUI;
+import log.charter.gui.lookAndFeel.CharterBalanceSliderUI.BalanceSliderListener;
 import log.charter.gui.lookAndFeel.CharterSliderUI;
 import log.charter.gui.lookAndFeel.IconMaker;
 import log.charter.services.CharterContext.Initiable;
@@ -123,6 +126,7 @@ public class AudioTab extends RowedPanel implements Initiable {
 		private void setVolume(final double newVolume) {
 			if (id < 0) {
 				AudioConfig.volume = newVolume;
+				Config.markChanged();
 			} else {
 				stem.volume = newVolume;
 			}
@@ -195,22 +199,51 @@ public class AudioTab extends RowedPanel implements Initiable {
 		}
 	}
 
-	public AudioTab() {
-		super(new PaneSizesBuilder(0).build());
-
-		setBackground(ColorLabel.BASE_BG_2.color());
-	}
-
 	private static final long serialVersionUID = 1L;
 
 	private ChartData chartData;
 	private ProjectAudioHandler projectAudioHandler;
 	private WaveFormDrawer waveFormDrawer;
 
+	private final FieldWithLabel<JSlider> balanceSlider;
+
 	private final List<AudioStemRow> stemRows = new ArrayList<>();
+
+	public AudioTab() {
+		super(new PaneSizesBuilder(0).build());
+
+		setBackground(ColorLabel.BASE_BG_2.color());
+
+		final RowedPosition position = new RowedPosition(inputSize, sizes);
+		balanceSlider = addBalanceSlider(position);
+	}
+
+	private FieldWithLabel<JSlider> addBalanceSlider(final RowedPosition position) {
+		final JSlider balanceSlider = new JSlider(-100, 100);
+		balanceSlider.setValue(0);
+
+		final BalanceSliderListener balancesliderListener = new BalanceSliderListener(balanceSlider);
+		balanceSlider.addMouseListener(balancesliderListener);
+		balanceSlider.addChangeListener(balancesliderListener);
+		balanceSlider.setFocusable(false);
+		balanceSlider.setUI(new CharterBalanceSliderUI());
+		balanceSlider.setBackground(getBackground());
+		balanceSlider.setForeground(ColorLabel.AUDIO_BALANCE_CENTER.color());
+
+		final FieldWithLabel<JSlider> sliderWithLabel = new FieldWithLabel<>(Label.BALANCE, inputSize * 5,
+				inputSize * 10, inputSize, balanceSlider, LabelPosition.LEFT);
+		sliderWithLabel.label.setForeground(ColorLabel.BASE_TEXT.color());
+
+		add(sliderWithLabel, position);
+
+		return sliderWithLabel;
+	}
 
 	@Override
 	public void init() {
+		balanceSlider.field.setValue(AudioConfig.balance);
+		balanceSlider.field.repaint();
+
 		refreshStems();
 	}
 
@@ -224,6 +257,8 @@ public class AudioTab extends RowedPanel implements Initiable {
 		}
 
 		final RowedPosition position = new RowedPosition(inputSize, sizes);
+		position.newRow();
+
 		stemRows.add(new AudioStemRow(position));
 		position.newRow();
 
@@ -240,5 +275,8 @@ public class AudioTab extends RowedPanel implements Initiable {
 		sizes.setDefaultSizes();
 
 		setComponentBounds(this, 0, 0, inputSize * 48, sizes.getY(chartData.songChart.stems.size() + 2));
+
+		ComponentUtils.resize(balanceSlider, inputSize, inputSize / 2, inputSize * 3, inputSize * 10);
+		refreshStems();
 	}
 }
