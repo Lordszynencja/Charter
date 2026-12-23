@@ -87,7 +87,6 @@ public class CharterBalanceSliderUI extends CharterSliderUI {
 
 		final int y1 = (int) trackRect.getCenterY();
 		final int y0 = y1 - trackWidth * 2;
-
 		g2d.setColor(ColorLabel.BASE_BORDER.color());
 		g2d.fillRect(x, y0, trackWidth, y1 - y0);
 
