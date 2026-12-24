@@ -26,6 +26,7 @@ import log.charter.gui.chartPanelDrawers.common.MarkerDrawer;
 import log.charter.gui.components.tabs.HelpTab;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.gui.menuHandlers.CharterMenuBar;
+import log.charter.gui.menuHandlers.SecondViewMenuHandler;
 import log.charter.io.Logger;
 import log.charter.services.CharterContext;
 import log.charter.services.CharterContext.Initiable;
@@ -46,8 +47,9 @@ public class ChartPanel extends JComponent implements Initiable {
 
 	private ArrangementDrawer arrangementDrawer;
 	private BackgroundDrawer backgroundDrawer;
-	private CharterContext charterContext;
 	private ChartData chartData;
+	private CharterContext charterContext;
+	private CharterMenuBar charterMenuBar;
 	private ChartTimeHandler chartTimeHandler;
 	private HelpTab helpTab;
 	private KeyboardHandler keyboardHandler;
@@ -61,6 +63,9 @@ public class ChartPanel extends JComponent implements Initiable {
 		this.mainPanel = mainPanel;
 		if (!mainPanel) {
 			additionalPanels.add(this);
+			if (additionalPanels.size() == 1) {
+				SecondViewMenuHandler.setSecondViewChartPanel(this);
+			}
 		}
 	}
 
@@ -214,9 +219,13 @@ public class ChartPanel extends JComponent implements Initiable {
 		return chartData.defaultEditPlace();
 	}
 
-	@SuppressWarnings("unused")
-	private void editPlace(final EditPlace newEditPlace) {
+	public void editPlace(final EditPlace newEditPlace) {
+		if (newEditPlace == null) {
+			throw new IllegalArgumentException("Can't set edit place to null!");
+		}
+
 		editPlace = newEditPlace;
+		charterMenuBar.refreshMenus();
 	}
 
 	private void paintComponent2D(final Graphics2D g) {

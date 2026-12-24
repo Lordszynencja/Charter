@@ -31,6 +31,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 	private final InfoMenuHandler infoMenuHandler = new InfoMenuHandler();
 	private final ItemsMenuHandler itemsMenuHandler = new ItemsMenuHandler();
 	private final MusicMenuHandler musicMenuHandler = new MusicMenuHandler();
+	private final SecondViewMenuHandler secondViewMenuHandler = new SecondViewMenuHandler();
 	private final TempoMapMenuHandler tempoMapMenuHandler = new TempoMapMenuHandler();
 	private final VocalsMenuHandler vocalsMenuHandler = new VocalsMenuHandler();
 
@@ -39,6 +40,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 			editMenuHandler, //
 			musicMenuHandler, //
 			arrangementMenuHandler, //
+			secondViewMenuHandler, //
 			vocalsMenuHandler, //
 			itemsMenuHandler, //
 			guitarMenuHandler, //
@@ -54,6 +56,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 		charterContext.initObject(infoMenuHandler);
 		charterContext.initObject(itemsMenuHandler);
 		charterContext.initObject(musicMenuHandler);
+		charterContext.initObject(secondViewMenuHandler);
 		charterContext.initObject(tempoMapMenuHandler);
 		charterContext.initObject(vocalsMenuHandler);
 
