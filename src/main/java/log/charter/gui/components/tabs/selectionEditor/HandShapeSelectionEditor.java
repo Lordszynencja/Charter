@@ -84,18 +84,20 @@ public class HandShapeSelectionEditor extends ChordTemplateEditor {
 
 	private void addSetTemplateButton(final int x, final int row) {
 		setTemplateButton = new JButton(Label.SET_TEMPLATE_ON_CHORDS.label());
-		setTemplateButton.addActionListener(a -> guitarSoundsHandler.setHandShapeTemplateOnChordsForHandShapes());
+		setTemplateButton.addActionListener(
+				a -> guitarSoundsHandler.setHandShapeTemplateOnChordsForHandShapes(chartData.defaultEditPlace()));
 
 		parent.addWithSettingSize(setTemplateButton, x, parent.sizes.getY(row), 150, 20);
 	}
 
 	private void templateEdited() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		final int templateId = arrangement.getChordTemplateIdWithSave(chordTemplate);
 
-		final List<HandShape> handShapes = selectionManager.getSelectedElements(PositionType.HAND_SHAPE);
+		final List<HandShape> handShapes = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.HAND_SHAPE);
 		for (final HandShape handShape : handShapes) {
 			handShape.templateId = templateId;
 		}
@@ -134,7 +136,8 @@ public class HandShapeSelectionEditor extends ChordTemplateEditor {
 	}
 
 	public void selectionChanged(final ISelectionAccessor<HandShape> selectedHandShapesAccessor) {
-		final List<Selection<HandShape>> selected = selectedHandShapesAccessor.getSelected();
+		final List<Selection<HandShape>> selected = selectedHandShapesAccessor
+				.getSelected(chartData.defaultEditPlace());
 
 		final Integer templateId = getSingleValue(selected, selection -> selection.selectable.templateId, null);
 		if (templateId == null) {
@@ -142,7 +145,7 @@ public class HandShapeSelectionEditor extends ChordTemplateEditor {
 			return;
 		}
 
-		chordTemplate = new ChordTemplate(chartData.currentArrangement().chordTemplates.get(templateId));
+		chordTemplate = new ChordTemplate(chartData.chordTemplates().get(templateId));
 		setCurrentValuesInInputs();
 		arpeggioCheckBox.setSelected(chordTemplate.arpeggio);
 		forceArpeggioInRSCheckBox.setSelected(chordTemplate.forceArpeggioInRS);

@@ -2,8 +2,6 @@ package log.charter.gui.chartPanelDrawers.instruments;
 
 import static java.lang.Math.max;
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.filledRectangle;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.strokedRectangle;
 import static log.charter.util.ScalingUtils.positionToX;
@@ -21,6 +19,7 @@ import log.charter.data.song.vocals.Vocal.VocalFlag;
 import log.charter.data.types.PositionType;
 import log.charter.gui.ChartPanel;
 import log.charter.gui.chartPanelDrawers.common.BeatsDrawer;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.common.LyricLinesDrawer;
 import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.chartPanelDrawers.data.FrameData;
@@ -31,31 +30,28 @@ import log.charter.gui.chartPanelDrawers.drawableShapes.Text;
 import log.charter.util.data.Position2D;
 
 public class VocalsDrawer {
-	private static int vocalNoteY = (lanesTop + lanesBottom) / 2;
-	private static Font vocalFont = new Font(Font.DIALOG, Font.PLAIN, 12);
-
-	public static void reloadGraphics() {
-		vocalNoteY = (lanesTop + lanesBottom * 2) / 3;
-		vocalFont = new Font(Font.DIALOG, Font.PLAIN, chartTextHeight * 6 / 5);
-	}
-
-	private static ShapePositionWithSize getVocalNotePosition(final int x, final int length) {
-		return new ShapePositionWithSize(x, vocalNoteY - 4, length, 8);
-	}
-
 	private class VocalNotesDrawingData {
-		private final DrawableShapeList texts = new DrawableShapeList();
-		private final DrawableShapeList notes = new DrawableShapeList();
-		private final DrawableShapeList wordConnections = new DrawableShapeList();
+		private final Font vocalFont = new Font(Font.DIALOG, Font.PLAIN, chartTextHeight * 6 / 5);
+		private final int vocalNoteY;
 
 		private final ImmutableBeatsMap beats;
 		private final Graphics2D g;
 		private final double time;
 
-		public VocalNotesDrawingData(final ImmutableBeatsMap beats, final Graphics2D g, final double time) {
+		private final DrawableShapeList texts = new DrawableShapeList();
+		private final DrawableShapeList notes = new DrawableShapeList();
+		private final DrawableShapeList wordConnections = new DrawableShapeList();
+
+		public VocalNotesDrawingData(final DrawerConstants constants, final ImmutableBeatsMap beats, final Graphics2D g,
+				final double time) {
+			vocalNoteY = (constants.lanesTop + constants.lanesBottom * 2) / 3;
 			this.beats = beats;
 			this.g = g;
 			this.time = time;
+		}
+
+		private ShapePositionWithSize getVocalNotePosition(final int x, final int length) {
+			return new ShapePositionWithSize(x, vocalNoteY - 4, length, 8);
 		}
 
 		private void addVocal(final Vocal vocal, final int x, final int length, final boolean selected) {
@@ -118,8 +114,8 @@ public class VocalsDrawer {
 	}
 
 	private void drawVocals(final FrameData frameData) {
-		final VocalNotesDrawingData drawingData = new VocalNotesDrawingData(frameData.beats, frameData.g,
-				frameData.time);
+		final VocalNotesDrawingData drawingData = new VocalNotesDrawingData(frameData.constants, frameData.beats,
+				frameData.g, frameData.time);
 
 		final List<Vocal> vocals = frameData.vocals.vocals;
 		final int width = chartPanel.getWidth();

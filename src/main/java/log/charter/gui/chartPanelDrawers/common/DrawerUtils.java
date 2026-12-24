@@ -8,132 +8,140 @@ import static log.charter.data.config.GraphicalConfig.noteHeight;
 import static log.charter.data.config.GraphicalConfig.timingHeight;
 import static log.charter.util.Utils.getStringPosition;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import log.charter.data.ChartData;
 import log.charter.data.config.values.InstrumentConfig;
 import log.charter.gui.chartPanelDrawers.instruments.ShowlightsDrawer;
-import log.charter.gui.chartPanelDrawers.instruments.VocalsDrawer;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawer;
 import log.charter.services.editModes.EditMode;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class DrawerUtils {
-	public static int beatTextY;
-	public static int beatSizeTextY;
-	public static int lyricLinesY;
-	public static int sectionNamesY;
-	public static int phraseNamesY;
-	public static int eventNamesY;
-	public static int toneChangeY;
-	public static int fhpY;
-	public static int lanesTop;
-	public static int laneHeight;
-	public static int lanesHeight;
-	public static int lanesBottom;
-	public static int timingY;
-	public static int editAreaHeight;
-
-	public static int chartMapHeight = chartMapHeightMultiplier * 5;
-
-	public static int tailHeight;
-
-	static {
-		updateEditAreaSizes(EditMode.TEMPO_MAP, false, 1);
+	private static record DrawerConstantsKey(EditMode editMode, boolean bass, int strings) {
 	}
 
-	private static void updateBaseSizes() {
-		beatTextY = chartTextHeight * 5 / 4;
-		beatSizeTextY = beatTextY + chartTextHeight * 5 / 4;
-		lyricLinesY = beatSizeTextY + chartTextHeight * 5 / 4;
-		sectionNamesY = lyricLinesY + chartTextHeight * 5 / 2;
-		phraseNamesY = sectionNamesY + chartTextHeight * 9 / 5;
-		eventNamesY = phraseNamesY + chartTextHeight * 9 / 5;
-		toneChangeY = eventNamesY + chartTextHeight * 9 / 5;
-		fhpY = toneChangeY + chartTextHeight * 2;
-	}
+	public static class DrawerConstants {
+		public final int beatTextY;
+		public final int beatSizeTextY;
+		public final int lyricLinesY;
+		public final int sectionNamesY;
+		public final int phraseNamesY;
+		public final int eventNamesY;
+		public final int toneChangeY;
+		public final int fhpY;
+		public final int lanesTop;
+		public final int laneHeight;
+		public final int lanesHeight;
+		public final int lanesBottom;
+		public final int timingY;
+		public final int editAreaHeight;
+		public final int tailHeight;
+		public final int chartMapHeight;
 
-	private static void setEditAreaSizesForGuitar(final boolean bass, final int strings) {
-		updateBaseSizes();
+		private DrawerConstants(final DrawerConstantsKey key) {
+			beatTextY = chartTextHeight * 5 / 4;
+			beatSizeTextY = beatTextY + chartTextHeight * 5 / 4;
+			lyricLinesY = beatSizeTextY + chartTextHeight * 5 / 4;
+			sectionNamesY = lyricLinesY + chartTextHeight * 5 / 2;
+			phraseNamesY = sectionNamesY + chartTextHeight * 9 / 5;
+			eventNamesY = phraseNamesY + chartTextHeight * 9 / 5;
+			toneChangeY = eventNamesY + chartTextHeight * 9 / 5;
+			fhpY = toneChangeY + chartTextHeight * 2;
 
-		lanesTop = fhpY + chartTextHeight * 3 / 2;
-		laneHeight = (int) (noteHeight * (bass ? 2 : 1.5));
-		tailHeight = getAsOdd(noteHeight * 3 / 4);
-		lanesHeight = laneHeight * strings;
-		lanesBottom = lanesTop + lanesHeight + chartTextHeight;
-		timingY = lanesBottom + chartTextHeight * 9 / 5;
-		editAreaHeight = timingY + timingHeight;
+			if (key.editMode == EditMode.SHOWLIGHTS) {
+				lanesTop = lyricLinesY;
+				laneHeight = noteHeight * 2;
+				tailHeight = noteHeight;
+				lanesHeight = laneHeight * 3;
+				lanesBottom = lanesTop + lanesHeight;
+				timingY = lanesBottom;
+				editAreaHeight = timingY + timingHeight;
 
-		chartMapHeight = 2 * chartMapHeightMultiplier + 1 + InstrumentConfig.maxStrings * chartMapHeightMultiplier;
-	}
+				chartMapHeight = chartMapHeightMultiplier * 10;
+			} else if (key.editMode == EditMode.VOCALS) {
 
-	private static void setEditAreaSizesForShowlights() {
-		updateBaseSizes();
+				lanesTop = lyricLinesY;
+				laneHeight = noteHeight * 5;
+				tailHeight = noteHeight;
+				lanesHeight = laneHeight;
+				lanesBottom = lanesTop + lanesHeight;
+				timingY = lanesBottom;
+				editAreaHeight = timingY + timingHeight;
 
-		lanesTop = lyricLinesY;
-		laneHeight = noteHeight * 2;
-		tailHeight = noteHeight;
-		lanesHeight = laneHeight * 3;
-		lanesBottom = lanesTop + lanesHeight;
-		timingY = lanesBottom;
-		editAreaHeight = timingY + timingHeight;
+				chartMapHeight = chartMapHeightMultiplier * 10;
+			} else {
+				lanesTop = fhpY + chartTextHeight * 3 / 2;
+				laneHeight = (int) (noteHeight * (key.bass ? 2 : 1.5));
+				tailHeight = getAsOdd(noteHeight * 3 / 4);
+				lanesHeight = laneHeight * key.strings;
+				lanesBottom = lanesTop + lanesHeight + chartTextHeight;
+				timingY = lanesBottom + chartTextHeight * 9 / 5;
+				editAreaHeight = timingY + timingHeight;
 
-		chartMapHeight = chartMapHeightMultiplier * 10;
-	}
-
-	private static void setEditAreaSizesForVocals() {
-		updateBaseSizes();
-
-		lanesTop = lyricLinesY;
-		laneHeight = noteHeight * 5;
-		tailHeight = noteHeight;
-		lanesHeight = laneHeight;
-		lanesBottom = lanesTop + lanesHeight;
-		timingY = lanesBottom;
-		editAreaHeight = timingY + timingHeight;
-
-		chartMapHeight = chartMapHeightMultiplier * 10;
-	}
-
-	public static void updateEditAreaSizes(final EditMode editMode, final boolean bass, final int strings) {
-		switch (editMode) {
-			case GUITAR -> setEditAreaSizesForGuitar(bass, strings);
-			case SHOWLIGHTS -> setEditAreaSizesForShowlights();
-			case TEMPO_MAP -> setEditAreaSizesForGuitar(bass, strings);
-			case VOCALS -> setEditAreaSizesForVocals();
-			default -> setEditAreaSizesForGuitar(bass, strings);
+				chartMapHeight = 2 * chartMapHeightMultiplier + 1
+						+ InstrumentConfig.maxStrings * chartMapHeightMultiplier;
+			}
 		}
 
-		BackgroundDrawer.reloadGraphics();
-		BeatsDrawer.reloadGraphics();
+		public int getLaneY(final int lane) {
+			return lanesTop + (int) (laneHeight * (lane + 0.5));
+		}
+
+		public int yToString(double y, final int lanesNo) {
+			if (y > lanesBottom) {
+				y = lanesBottom;
+			}
+			if (y < lanesTop) {
+				y = lanesTop;
+			}
+
+			final int lane = getStringPosition((int) ((y - lanesTop) / laneHeight), lanesNo);
+			return max(0, min(lanesNo - 1, lane));
+		}
+
+		public boolean isInLanes(final int y) {
+			return (y >= lanesTop) && (y <= lanesBottom);
+		}
+
+		public boolean isInTempos(final int y) {
+			return (y >= beatTextY) && (y < lanesTop);
+		}
+	}
+
+	private static final Map<DrawerConstantsKey, DrawerConstants> constantsCache = new HashMap<>();
+
+	public static DrawerConstants constants(final EditMode mode, final boolean bass, final int strings) {
+		final DrawerConstantsKey key = new DrawerConstantsKey(mode, bass, strings);
+		if (!constantsCache.containsKey(key)) {
+			constantsCache.put(key, new DrawerConstants(key));
+		}
+
+		return constantsCache.get(key);
+	}
+
+	public static DrawerConstants constants(final ChartData chartData, final EditPlace editPlace) {
+		return constants(editPlace.editMode, chartData.arrangement(editPlace).isBass(), chartData.strings(editPlace));
+	}
+
+	public static DrawerConstants constants(final ChartData chartData) {
+		return constants(chartData.defaultEditPlace().editMode, chartData.arrangement().isBass(), chartData.strings());
+	}
+
+	static {
+		updateEditAreaSizes();
+	}
+
+	public static void updateEditAreaSizes() {
+		constantsCache.clear();
+
 		GuitarDrawer.reloadGraphics();
-		LyricLinesDrawer.reloadGraphics();
-		MarkerDrawer.reloadGraphics();
 		ShowlightsDrawer.reloadGraphics();
-		VocalsDrawer.reloadGraphics();
 	}
 
 	public static int getAsOdd(final int x) {
 		return x % 2 == 0 ? x + 1 : x;
 	}
 
-	public static int getLaneY(final int lane) {
-		return lanesTop + (int) (laneHeight * (lane + 0.5));
-	}
-
-	public static int yToString(double y, final int lanesNo) {
-		if (y > lanesBottom) {
-			y = lanesBottom;
-		}
-		if (y < lanesTop) {
-			y = lanesTop;
-		}
-
-		final int lane = getStringPosition((int) ((y - lanesTop) / laneHeight), lanesNo);
-		return max(0, min(lanesNo - 1, lane));
-	}
-
-	public static boolean isInLanes(final int y) {
-		return (y >= lanesTop) && (y <= lanesBottom);
-	}
-
-	public static boolean isInTempos(final int y) {
-		return (y >= beatTextY) && (y < lanesTop);
-	}
 }

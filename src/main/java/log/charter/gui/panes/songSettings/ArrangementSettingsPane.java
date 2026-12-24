@@ -50,8 +50,8 @@ public class ArrangementSettingsPane extends ParamsPane {
 
 	private final ArrangementFixer arrangementFixer;
 	private final CharterMenuBar charterMenuBar;
-	private final ChartData data;
-	private final CharterFrame frame;
+	private final ChartData chartData;
+	private final CharterFrame charterFrame;
 	private final SelectionManager selectionManager;
 
 	private final JLabel centOffsetLabel;
@@ -74,17 +74,17 @@ public class ArrangementSettingsPane extends ParamsPane {
 	boolean ignoreEvents = false;
 
 	public ArrangementSettingsPane(final ArrangementFixer arrangementFixer, final CharterMenuBar charterMenuBar,
-			final ChartData data, final CharterFrame frame, final SelectionManager selectionManager,
+			final ChartData chartData, final CharterFrame frame, final SelectionManager selectionManager,
 			final Runnable onCancel, final boolean newArrangement) {
 		super(frame, Label.ARRANGEMENT_OPTIONS_PANE, inputSize * 20);
 
 		this.arrangementFixer = arrangementFixer;
 		this.charterMenuBar = charterMenuBar;
-		this.data = data;
-		this.frame = frame;
+		this.chartData = chartData;
+		this.charterFrame = frame;
 		this.selectionManager = selectionManager;
 
-		final Arrangement arrangement = data.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		arrangementType = arrangement.arrangementType;
 		arrangementSubtype = arrangement.arrangementSubtype;
 		startingTone = arrangement.startingTone;
@@ -389,7 +389,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 	}
 
 	private void saveAndExit() {
-		final Arrangement arrangement = data.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 
 		if (moveFrets != null && moveFrets.field.isSelected()) {
 			final int[] fretsDifference = new int[tuning.strings()];
@@ -444,6 +444,6 @@ public class ArrangementSettingsPane extends ParamsPane {
 		arrangementFixer.fixArrangement(arrangement);
 
 		charterMenuBar.refreshMenus();
-		frame.updateSizes();
+		charterFrame.updateSizes();
 	}
 }

@@ -41,12 +41,14 @@ import log.charter.gui.components.simple.AutocompleteInput;
 import log.charter.gui.components.simple.CharterSelect;
 import log.charter.gui.components.simple.CharterSelect.ItemHolder;
 import log.charter.gui.components.utils.validators.IntValueValidator;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class GuitarEventPointPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
 
 	private final ChartData data;
 	private final UndoSystem undoSystem;
+	private final EditPlace editPlace;
 
 	private AutocompleteInput<String> phraseNameInput;
 	private JLabel phraseHint;
@@ -62,14 +64,15 @@ public class GuitarEventPointPane extends ParamsPane {
 	private final List<EventType> events;
 
 	public GuitarEventPointPane(final ChartData data, final CharterFrame frame, final UndoSystem undoSystem,
-			final EventPoint eventPoint, final Runnable onCancel) {
+			final EditPlace editPlace, final EventPoint eventPoint, final Runnable onCancel) {
 		super(frame, Label.GUITAR_EVENT_POINT_PANE, inputSize * 20);
 		this.data = data;
 		this.undoSystem = undoSystem;
+		this.editPlace = editPlace;
 
 		this.eventPoint = eventPoint;
 
-		final Arrangement arrangement = data.currentArrangement();
+		final Arrangement arrangement = data.arrangement(editPlace);
 
 		section = eventPoint.section;
 		final Phrase phrase = arrangement.phrases.get(eventPoint.phrase);
@@ -139,7 +142,7 @@ public class GuitarEventPointPane extends ParamsPane {
 		});
 
 		addIntConfigValue(row.get(), inputSize * 5 / 2, inputSize * 5 / 2, Label.LEVEL, phraseLevel, inputSize * 3 / 2, //
-				new IntValueValidator(0, data.currentArrangement().levels.size()), v -> phraseLevel = v, false);
+				new IntValueValidator(0, data.arrangement(editPlace).levels.size()), v -> phraseLevel = v, false);
 		phraseLevelInput = (JTextField) getPart(-1);
 
 		addConfigCheckbox(row.getAndIncrement(), inputSize * 15 / 2, 0, Label.GUITAR_BEAT_PANE_PHRASE_SOLO, phraseSolo,
@@ -150,7 +153,7 @@ public class GuitarEventPointPane extends ParamsPane {
 	private List<String> getPossiblePhraseNames(final String text) {
 		final String query = text.toLowerCase();
 
-		final List<String> phraseNames = data.currentArrangement().phrases.keySet().stream()//
+		final List<String> phraseNames = data.phrases(editPlace).keySet().stream()//
 				.filter(phraseName -> !phraseName.equals("COUNT") && !phraseName.equals("END")
 						&& phraseName.toLowerCase().contains(query))//
 				.collect(Collectors.toCollection(ArrayList::new));
@@ -169,7 +172,7 @@ public class GuitarEventPointPane extends ParamsPane {
 	private void onPhraseNameSelected(final String phraseName) {
 		phraseNameInput.setTextWithoutUpdate(phraseName);
 
-		Phrase phrase = data.currentArrangement().phrases.get(phraseName);
+		Phrase phrase = data.phrases(editPlace).get(phraseName);
 		if (phrase == null) {
 			phrase = new Phrase();
 		}
@@ -271,9 +274,9 @@ public class GuitarEventPointPane extends ParamsPane {
 
 	@SuppressWarnings("unchecked")
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
-		final Arrangement arrangement = data.currentArrangement();
+		final Arrangement arrangement = data.arrangement(editPlace);
 		String phraseName = phraseNameInput.getText();
 
 		if (!hasValues()) {

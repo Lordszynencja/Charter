@@ -6,6 +6,7 @@ import log.charter.data.ChartData;
 import log.charter.data.song.Showlight;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.services.data.ChartTimeHandler;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.CollectionUtils;
 
 public class ShowlightsUndoState extends UndoState {
@@ -26,7 +27,7 @@ public class ShowlightsUndoState extends UndoState {
 
 	@Override
 	public ShowlightsUndoState undo(final ChartData data, final ChartTimeHandler chartTimeHandler,
-			final TextTab textTab) {
+			final TextTab textTab, final EditPlace editPlace) {
 		final ShowlightsUndoState redo = new ShowlightsUndoState(data, true);
 
 		data.songChart.showlights(showlights);

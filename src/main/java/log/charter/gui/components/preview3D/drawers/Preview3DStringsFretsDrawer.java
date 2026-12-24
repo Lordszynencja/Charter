@@ -49,10 +49,11 @@ public class Preview3DStringsFretsDrawer {
 	private void addStrings(final BaseShaderDrawData drawData, final BaseShaderDrawData shaderDrawDataThin) {
 		final double x0 = getFretPosition(0);
 		final double x1 = getFretPosition(InstrumentConfig.frets);
+		final int strings = chartData.strings();
 
-		for (int i = 0; i < chartData.currentStrings(); i++) {
-			final Color stringColor = getStringBasedColor(StringColorLabelType.LANE, i, chartData.currentStrings());
-			double y = getStringPosition(i, chartData.currentStrings());
+		for (int i = 0; i < strings; i++) {
+			final Color stringColor = getStringBasedColor(StringColorLabelType.LANE, i, strings);
+			double y = getStringPosition(i, strings);
 
 			if (twelveStrings) {
 				y += 0.04;
@@ -89,13 +90,13 @@ public class Preview3DStringsFretsDrawer {
 	}
 
 	private double[] getFretHighlight(final Preview3DDrawData drawData) {
-		if (chartData.currentArrangementLevel() == null) {
+		if (chartData.level(chartData.defaultEditPlace()) == null) {
 			return new double[InstrumentConfig.frets + 1];
 		}
 
 		final ImmutableBeatsMap beats = chartData.beats();
 		final double[] highlightValues = new double[InstrumentConfig.frets + 1];
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds();
 		final Integer idFrom = firstAfter(sounds, FractionalPosition.fromTime(beats, drawData.time - highlightTime))
 				.findId();
 		final Integer idTo = lastBefore(sounds, FractionalPosition.fromTime(beats, drawData.time)).findId();
@@ -139,7 +140,8 @@ public class Preview3DStringsFretsDrawer {
 		final Color highlightColor = ColorLabel.PREVIEW_3D_HIGHLIGHTED_FRET.color();
 
 		final double y0 = bottomStringPosition - stringDistance / 2;
-		final double y1 = bottomStringPosition + stringDistance * (chartData.currentStrings() - 0.5);
+		final double y1 = bottomStringPosition
+				+ stringDistance * (chartData.strings() - 0.5);
 
 		for (int fret = 0; fret <= InstrumentConfig.frets; fret++) {
 			Color fretColor = activeFrets[fret] ? activeColor : inactiveColor;

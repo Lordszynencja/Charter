@@ -1,8 +1,8 @@
 package log.charter.gui.components.preview3D.drawers;
 
+import static log.charter.gui.components.preview3D.Preview3DUtils.bottomStringPosition;
 import static log.charter.gui.components.preview3D.Preview3DUtils.getFretPosition;
 import static log.charter.gui.components.preview3D.Preview3DUtils.stringDistance;
-import static log.charter.gui.components.preview3D.Preview3DUtils.bottomStringPosition;
 
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
@@ -16,11 +16,11 @@ import log.charter.gui.components.preview3D.shaders.ShadersHolder.BaseTextureSha
 import log.charter.util.data.DoubleRange;
 
 public class Preview3DInlayDrawer {
-	private ChartData data;
+	private ChartData chartData;
 	private TexturesHolder texturesHolder;
 
-	public void init(final ChartData data, final TexturesHolder texturesHolder) {
-		this.data = data;
+	public void init(final ChartData chartData, final TexturesHolder texturesHolder) {
+		this.chartData = chartData;
 		this.texturesHolder = texturesHolder;
 	}
 
@@ -28,7 +28,8 @@ public class Preview3DInlayDrawer {
 		final BaseTextureShaderDrawData drawData = shadersHolder.new BaseTextureShaderDrawData();
 
 		final double y0 = bottomStringPosition - stringDistance / 2;
-		final double y1 = bottomStringPosition + stringDistance * (data.currentStrings() - 0.5);
+		final double y1 = bottomStringPosition
+				+ stringDistance * (chartData.strings() - 0.5);
 
 		for (int i = 0; i <= InstrumentConfig.frets && i < 32; i++) {
 			final DoubleRange x = new DoubleRange(getFretPosition(i), getFretPosition(i + 1));

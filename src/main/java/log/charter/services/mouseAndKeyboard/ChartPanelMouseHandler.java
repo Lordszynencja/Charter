@@ -20,30 +20,36 @@ import log.charter.data.song.position.virtual.IVirtualPosition;
 import log.charter.data.song.position.virtual.IVirtualPositionWithEnd;
 import log.charter.data.types.PositionType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.simple.ChartMap;
 import log.charter.gui.panes.songEdits.VocalPane;
 import log.charter.io.Logger;
 import log.charter.services.ActionHandler;
+import log.charter.services.CharterContext;
+import log.charter.services.CharterContext.Initiable;
 import log.charter.services.data.BeatsService;
 import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.data.fixers.ArrangementFixer;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.ModeManager;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
 
-public class MouseHandler implements MouseListener, MouseMotionListener, MouseWheelListener {
+public class ChartPanelMouseHandler implements Initiable, MouseListener, MouseMotionListener, MouseWheelListener {
+	private final ChartPanel parentChartPanel;
+	public final ChartPanelMouseButtonPressReleaseHandler mouseButtonPressReleaseHandler;
+
 	private ActionHandler actionHandler;
 	private ArrangementFixer arrangementFixer;
 	private BeatsService beatsService;
 	private ChartData chartData;
+	private CharterContext charterContext;
 	private CharterFrame charterFrame;
 	private ChartMap chartMap;
 	private ChartTimeHandler chartTimeHandler;
 	private KeyboardHandler keyboardHandler;
 	private ModeManager modeManager;
-	private MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler;
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
@@ -53,6 +59,16 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 	private int mouseY = -1;
 	private long lastLeftClickTime = 0;
 	private Integer lastClickId = null;
+
+	public ChartPanelMouseHandler(final ChartPanel parentChartPanel) {
+		this.parentChartPanel = parentChartPanel;
+		mouseButtonPressReleaseHandler = new ChartPanelMouseButtonPressReleaseHandler(parentChartPanel);
+	}
+
+	@Override
+	public void init() {
+		charterContext.initObject(mouseButtonPressReleaseHandler);
+	}
 
 	/*
 	 * invoked only when it wasn't dragged
@@ -113,30 +129,33 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 			return;
 		}
 		if (!clickData.isXDrag() || keyboardHandler.scrollLock()) {
-			selectionManager.click(clickData, keyboardHandler.ctrl(), keyboardHandler.shift());
+			selectionManager.click(parentChartPanel.editPlace(), clickData, keyboardHandler.ctrl(),
+					keyboardHandler.shift());
 			return;
 		}
 
 		if (clickData.pressHighlight.type == PositionType.EVENT_POINT) {
-			dragPositions(PositionType.EVENT_POINT, clickData, chartData.currentEventPoints());
+			dragPositions(PositionType.EVENT_POINT, clickData, chartData.eventPoints(parentChartPanel.editPlace()));
 		}
 		if (clickData.pressHighlight.type == PositionType.TONE_CHANGE) {
-			dragPositions(PositionType.TONE_CHANGE, clickData, chartData.currentToneChanges());
+			dragPositions(PositionType.TONE_CHANGE, clickData, chartData.toneChanges(parentChartPanel.editPlace()));
 		}
 		if (clickData.pressHighlight.type == PositionType.FHP) {
-			dragPositions(PositionType.FHP, clickData, chartData.currentFHPs());
+			dragPositions(PositionType.FHP, clickData, chartData.fhps(parentChartPanel.editPlace()));
 		}
 		if (clickData.pressHighlight.type == PositionType.GUITAR_NOTE) {
-			dragSounds(clickData, chartData.currentSounds());
+			dragSounds(clickData, chartData.sounds(parentChartPanel.editPlace()));
 		}
 		if (clickData.pressHighlight.type == PositionType.HAND_SHAPE) {
-			dragPositionsWithLength(PositionType.HAND_SHAPE, clickData, chartData.currentHandShapes());
+			dragPositionsWithLength(PositionType.HAND_SHAPE, clickData,
+					chartData.handShapes(parentChartPanel.editPlace()));
 		}
 	}
 
 	private void leftClickShowlights(final MouseButtonPressReleaseData clickData) {
 		if (!clickData.isXDrag() || keyboardHandler.scrollLock()) {
-			selectionManager.click(clickData, keyboardHandler.ctrl(), keyboardHandler.shift());
+			selectionManager.click(parentChartPanel.editPlace(), clickData, keyboardHandler.ctrl(),
+					keyboardHandler.shift());
 		} else if (clickData.pressHighlight.type == PositionType.SHOWLIGHT) {
 			dragPositions(PositionType.SHOWLIGHT, clickData, chartData.showlights());
 		}
@@ -144,14 +163,16 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 
 	private void leftClickVocals(final MouseButtonPressReleaseData clickData, final boolean isDoubleClick) {
 		if (!clickData.isXDrag() || keyboardHandler.scrollLock()) {
-			selectionManager.click(clickData, keyboardHandler.ctrl(), keyboardHandler.shift());
+			selectionManager.click(parentChartPanel.editPlace(), clickData, keyboardHandler.ctrl(),
+					keyboardHandler.shift());
 		} else if (clickData.pressHighlight.type == PositionType.VOCAL) {
-			dragPositionsWithLength(PositionType.VOCAL, clickData, chartData.currentVocals().vocals);
+			dragPositionsWithLength(PositionType.VOCAL, clickData,
+					chartData.vocals(parentChartPanel.editPlace()).vocals);
 		}
 
 		if (isDoubleClick && clickData.pressHighlight.vocal != null) {
 			new VocalPane(clickData.pressHighlight.id, clickData.pressHighlight.vocal, chartData, charterFrame,
-					selectionManager, undoSystem);
+					selectionManager, undoSystem, parentChartPanel.editPlace());
 		}
 	}
 
@@ -162,7 +183,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 
 	private void dragTempo(final MouseButtonPressReleaseData clickData) {
 		final double to = xToPosition(clickData.releasePosition.x, chartTimeHandler.time());
-		beatsService.dragTempo(chartData.songChart.beatsMap, clickData.pressHighlight, to);
+		beatsService.dragTempo(chartData.songChart.beatsMap, parentChartPanel, clickData.pressHighlight, to);
 	}
 
 	private void handleClick(final MouseButtonPressReleaseData clickData) {
@@ -172,7 +193,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 				lastLeftClickTime = System.currentTimeMillis();
 				lastClickId = clickData.pressHighlight.id;
 
-				switch (modeManager.getMode()) {
+				switch (parentChartPanel.editPlace().editMode) {
 					case GUITAR -> leftClickGuitar(clickData);
 					case TEMPO_MAP -> dragTempo(clickData);
 					case SHOWLIGHTS -> leftClickShowlights(clickData);
@@ -181,7 +202,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 				}
 				break;
 			case RIGHT_BUTTON:
-				modeManager.getHandler().rightClick(clickData);
+				modeManager.getHandler(parentChartPanel.editPlace().editMode).rightClick(parentChartPanel, clickData);
 				break;
 			default:
 				break;
@@ -224,7 +245,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 	private void reselectDraggedPositions(final PositionType type,
 			final List<? extends IVirtualConstantPosition> moved) {
 		selectionManager.clear();
-		selectionManager.addSelectionForPositions(type, moved);
+		selectionManager.addSelectionForPositions(parentChartPanel.editPlace(), type, moved);
 	}
 
 	private IVirtualConstantPosition findGridPositionClosestToX(final int x) {
@@ -237,20 +258,21 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 			return;
 		}
 
-		List<Selection<T>> selectedPositions = selectionManager.<T>accessor(type).getSelected();
+		List<Selection<T>> selectedPositions = selectionManager.<T>accessor(parentChartPanel.editPlace(), type)
+				.getSelectedWithTemporary(parentChartPanel);
 
 		if (!contains(selectedPositions, s -> s.id == clickData.pressHighlight.id)) {
 			selectionManager.clear();
-			selectionManager.addSelection(type, clickData.pressHighlight.id);
-			selectedPositions = selectionManager.<T>accessor(type)//
-					.getSelected();
+			selectionManager.addSelection(parentChartPanel.editPlace(), type, clickData.pressHighlight.id);
+			selectedPositions = selectionManager.<T>accessor(parentChartPanel.editPlace(), type)//
+					.getSelectedWithTemporary(parentChartPanel);
 		}
 		if (selectedPositions.isEmpty()) {
 			return;
 		}
 
 		final List<T> positions = map(selectedPositions, p -> p.selectable);
-		undoSystem.addUndo();
+		undoSystem.addUndo(parentChartPanel.editPlace());
 
 		final IConstantFractionalPosition dragFrom = clickData.pressHighlight.toFraction(chartData.beats());
 		final IConstantFractionalPosition dragTo = findGridPositionClosestToX(clickData.releasePosition.x)
@@ -269,14 +291,17 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 			return;
 		}
 
-		List<Selection<T>> selectedPositions = selectionManager.<T>accessor(clickData.pressHighlight.type)//
-				.getSelected();
+		List<Selection<T>> selectedPositions = selectionManager
+				.<T>accessor(parentChartPanel.editPlace(), clickData.pressHighlight.type)//
+				.getSelectedWithTemporary(parentChartPanel);
 
 		if (!contains(selectedPositions, s -> s.id == clickData.pressHighlight.id)) {
 			selectionManager.clear();
-			selectionManager.addSelection(clickData.pressHighlight.type, clickData.pressHighlight.id);
-			selectedPositions = selectionManager.<T>accessor(clickData.pressHighlight.type)//
-					.getSelected();
+			selectionManager.addSelection(parentChartPanel.editPlace(), clickData.pressHighlight.type,
+					clickData.pressHighlight.id);
+			selectedPositions = selectionManager
+					.<T>accessor(parentChartPanel.editPlace(), clickData.pressHighlight.type)//
+					.getSelectedWithTemporary(parentChartPanel);
 		}
 		if (selectedPositions.isEmpty()) {
 			return;
@@ -284,7 +309,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 
 		final List<T> positions = map(selectedPositions, p -> p.selectable);
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(parentChartPanel.editPlace());
 
 		final IConstantFractionalPosition dragFrom = clickData.pressHighlight.toFraction(chartData.beats());
 		final IConstantFractionalPosition dragTo = findGridPositionClosestToX(clickData.releasePosition.x)
@@ -304,20 +329,23 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 		}
 
 		List<Selection<ChordOrNote>> selectedPositions = selectionManager
-				.<ChordOrNote>accessor(clickData.pressHighlight.type).getSelected();
+				.<ChordOrNote>accessor(parentChartPanel.editPlace(), clickData.pressHighlight.type)
+				.getSelectedWithTemporary(parentChartPanel);
 
 		if (!contains(selectedPositions, s -> s.id == clickData.pressHighlight.id)) {
 			selectionManager.clear();
-			selectionManager.addSelection(clickData.pressHighlight.type, clickData.pressHighlight.id);
-			selectedPositions = selectionManager.<ChordOrNote>accessor(clickData.pressHighlight.type)//
-					.getSelected();
+			selectionManager.addSelection(parentChartPanel.editPlace(), clickData.pressHighlight.type,
+					clickData.pressHighlight.id);
+			selectedPositions = selectionManager
+					.<ChordOrNote>accessor(parentChartPanel.editPlace(), clickData.pressHighlight.type)//
+					.getSelectedWithTemporary(parentChartPanel);
 		}
 		if (selectedPositions.isEmpty()) {
 			return;
 		}
 
 		final List<ChordOrNote> positions = map(selectedPositions, p -> (ChordOrNote) p.selectable);
-		undoSystem.addUndo();
+		undoSystem.addUndo(parentChartPanel.editPlace());
 
 		final IConstantFractionalPosition dragFrom = clickData.pressHighlight.toFraction(chartData.beats());
 		final IConstantFractionalPosition dragTo = findGridPositionClosestToX(clickData.releasePosition.x)
@@ -352,7 +380,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 	}
 
 	public PositionType getMouseHoverPositionType() {
-		return PositionType.fromY(mouseY, modeManager.getMode());
+		return PositionType.fromY(chartData, parentChartPanel.editPlace(), mouseY);
 	}
 
 	public void cancelAllActions() {
@@ -369,7 +397,7 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 			if (keyboardHandler.shift()) {
 				change *= 4;
 			}
-			actionHandler.changeLength(change);
+			actionHandler.changeLength(parentChartPanel.editPlace(), change);
 		}
 
 		chartMap.redraw();
@@ -403,5 +431,4 @@ public class MouseHandler implements MouseListener, MouseMotionListener, MouseWh
 				break;
 		}
 	}
-
 }

@@ -104,7 +104,7 @@ public class ArrangementMenuHandler extends CharterMenuHandler {
 	}
 
 	private void createLevelMenuItems(final JMenu menu) {
-		for (int level = 0; level < chartData.currentArrangement().levels.size(); level++) {
+		for (int level = 0; level < chartData.arrangement().levels.size(); level++) {
 			final String levelLabel = getNameWithSelect("Level " + level, level == chartData.currentLevel);
 			final int levelToChangeTo = level;
 			menu.add(createItem(levelLabel, () -> modeManager.setLevel(levelToChangeTo)));
@@ -156,9 +156,9 @@ public class ArrangementMenuHandler extends CharterMenuHandler {
 			menu.add(createItem(Label.ARRANGEMENT_OPTIONS, this::editArrangementSettings));
 			menu.add(createItem(Label.CLONE_ARRANGEMENT, this::cloneArrangement));
 			menu.add(createCheckboxItem(Label.IGNORE_ARRANGEMENT, this::toggleIgnoreArrangement,
-					chartData.currentArrangement().ignore));
+					chartData.arrangement().ignore));
 			menu.add(createCheckboxItem(Label.FORCE_EXPORT, this::toggleForceExport,
-					chartData.currentArrangement().forceExport));
+					chartData.arrangement().forceExport));
 
 			menu.addSeparator();
 			createLevelMenuItems(menu);
@@ -215,11 +215,11 @@ public class ArrangementMenuHandler extends CharterMenuHandler {
 
 	private void editVocalPathSettings() {
 		new VocalPathSettingsPane(chartData, charterMenuBar, charterFrame, modeManager, selectionManager,
-				chartData.currentVocals(), false);
+				chartData.vocals(), false);
 	}
 
 	private void cloneVocalPath() {
-		final VocalPath vocalPath = new VocalPath(chartData.currentVocals());
+		final VocalPath vocalPath = new VocalPath(chartData.vocals());
 		chartData.songChart.vocalPaths.add(vocalPath);
 
 		charterMenuBar.refreshMenus();
@@ -242,40 +242,40 @@ public class ArrangementMenuHandler extends CharterMenuHandler {
 	}
 
 	private void cloneArrangement() {
-		final Arrangement arrangement = new Arrangement(chartData.currentArrangement());
+		final Arrangement arrangement = new Arrangement(chartData.arrangement());
 		chartData.songChart.arrangements.add(arrangement);
 
 		charterMenuBar.refreshMenus();
 	}
 
 	private void toggleIgnoreArrangement() {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		arrangement.ignore = !arrangement.ignore;
 
 		charterMenuBar.refreshMenus();
 	}
 
 	private void toggleForceExport() {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		arrangement.forceExport = !arrangement.forceExport;
 
 		charterMenuBar.refreshMenus();
 	}
 
 	private void addLevel() {
-		chartData.currentArrangement().levels.add(new Level());
-		modeManager.setLevel(chartData.currentArrangement().levels.size() - 1);
+		chartData.arrangement().levels.add(new Level());
+		modeManager.setLevel(chartData.arrangement().levels.size() - 1);
 		charterMenuBar.refreshMenus();
 	}
 
 	private void squashLevels() {
 		modeManager.setLevel(0);
-		LevelSquisher.squish(chartData.currentArrangement());
+		LevelSquisher.squish(chartData.arrangement());
 		charterMenuBar.refreshMenus();
 	}
 
 	private void deleteVocalPath() {
-		final String name = chartData.getCurrentVocalPathName();
+		final String name = chartData.vocalPathName(chartData.defaultEditPlace());
 		final String msg = Label.DELETE_VOCAL_PATH_POPUP_MSG.format(name);
 		final int option = JOptionPane.showConfirmDialog(charterFrame, msg, Label.DELETE_VOCAL_PATH_POPUP_TITLE.label(),
 				JOptionPane.YES_NO_OPTION);
@@ -298,7 +298,7 @@ public class ArrangementMenuHandler extends CharterMenuHandler {
 	}
 
 	private void deleteArrangement() {
-		final String arrangementName = chartData.getCurrentArrangementName();
+		final String arrangementName = chartData.arrangementName(chartData.defaultEditPlace());
 		final String msg = Label.DELETE_ARRANGEMENT_POPUP_MSG.format(arrangementName);
 		final int option = JOptionPane.showConfirmDialog(charterFrame, msg,
 				Label.DELETE_ARRANGEMENT_POPUP_TITLE.label(), JOptionPane.YES_NO_OPTION);

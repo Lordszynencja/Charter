@@ -62,7 +62,7 @@ public class MidiChartNotePlayer implements Initiable {
 		midiNotePlayer.playSound(nextSoundToPlay.sound);
 		soundsPlaying.add(nextSoundToPlay);
 		final int newNextSoundId = nextSoundToPlay.noteId + 1;
-		final List<ChordOrNote> chartSounds = chartData.currentSounds();
+		final List<ChordOrNote> chartSounds = chartData.sounds();
 		if (chartSounds.size() > newNextSoundId) {
 			nextSoundToPlay = makeNoteData(newNextSoundId);
 		} else {
@@ -137,7 +137,7 @@ public class MidiChartNotePlayer implements Initiable {
 				continue;
 			}
 
-			sound.sound.notesWithFrets(chartData.currentChordTemplates())//
+			sound.sound.notesWithFrets(chartData.chordTemplates())//
 					.forEach(note -> {
 						updateBend(time, note.position(), note.endPosition(), note.string(), note.bendValues(),
 								note.fret(), note.slideTo(), note.unpitchedSlide(), note.vibrato());
@@ -181,7 +181,7 @@ public class MidiChartNotePlayer implements Initiable {
 			endCalculationData.maxEndTime = min(endPositionBeforeNextSound, endCalculationData.maxEndTime);
 		}
 
-		final HandShape handShape = lastBeforeEqual(chartData.currentHandShapes(), sound).find();
+		final HandShape handShape = lastBeforeEqual(chartData.handShapes(), sound).find();
 		if (handShape != null) {
 			possibleEndTimes.add(handShape.endPosition().position(chartData.beats()));
 		}
@@ -205,8 +205,7 @@ public class MidiChartNotePlayer implements Initiable {
 
 		sound.notes()//
 				.forEach(note -> {
-					final ChordOrNote nextNote = findNextSoundOnString(note.string(), noteId + 1,
-							chartData.currentSounds());
+					final ChordOrNote nextNote = findNextSoundOnString(note.string(), noteId + 1, chartData.sounds());
 					if (nextNote != null) {
 						endCalculationData.endPosition = min(endCalculationData.endPosition,
 								nextNote.position(chartData.beats()) - 5);
@@ -215,7 +214,7 @@ public class MidiChartNotePlayer implements Initiable {
 	}
 
 	private MidiChartNotePlayerNoteData makeNoteData(final int noteId) {
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds();
 		final ChordOrNote sound = sounds.get(noteId);
 		final SoundEndCalculationData endCalculationData = new SoundEndCalculationData();
 		endCalculationData.position = sound.position(chartData.beats());
@@ -240,7 +239,7 @@ public class MidiChartNotePlayer implements Initiable {
 		final double time = getTime();
 
 		playing = true;
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds();
 
 		final Integer currentNoteId = lastBeforeEqual(sounds, FractionalPosition.fromTime(chartData.beats(), time))
 				.findId();

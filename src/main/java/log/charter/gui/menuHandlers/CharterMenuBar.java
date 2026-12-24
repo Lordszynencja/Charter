@@ -11,6 +11,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 
 import log.charter.data.config.ChartPanelColors.ColorLabel;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.services.CharterContext;
 import log.charter.services.CharterContext.Initiable;
@@ -78,5 +79,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 		removeAll();
 		menusToAdd.forEach(this::add);
 		validate();
+
+		ChartPanel.additionalPanels.forEach(ChartPanel::refreshMenu);
 	}
 }

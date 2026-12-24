@@ -6,9 +6,6 @@ import static log.charter.data.config.Config.showChordIds;
 import static log.charter.data.config.GraphicalConfig.noteHeight;
 import static log.charter.data.config.GraphicalConfig.noteWidth;
 import static log.charter.data.song.notes.ChordOrNote.findPreviousSoundOnString;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.getLaneY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
 import static log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData.fromChord;
 import static log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData.fromNote;
 import static log.charter.gui.chartPanelDrawers.instruments.guitar.highway.HighwayDrawer.getHighwayDrawer;
@@ -82,7 +79,7 @@ public class GuitarDrawer {
 		final int x = max(0, positionToX(0, frameData.time));
 
 		for (int lane = 0; lane < strings; lane++) {
-			final int y = getLaneY(getStringPosition(lane, strings));
+			final int y = frameData.constants.getLaneY(getStringPosition(lane, strings));
 
 			if (currentSelectionEditor.isSelected(lane)) {
 				frameData.g.setColor(getStringBasedColor(StringColorLabelType.LANE_BRIGHT, lane, strings));
@@ -306,24 +303,24 @@ public class GuitarDrawer {
 		int y, h;
 		switch (frameData.emptySelection) {
 			case EVENT_POINT:
-				y = DrawerUtils.sectionNamesY;
-				h = DrawerUtils.toneChangeY - y - 1;
+				y = frameData.constants.sectionNamesY;
+				h = frameData.constants.toneChangeY - y - 1;
 				break;
 			case TONE_CHANGE:
-				y = DrawerUtils.toneChangeY;
-				h = DrawerUtils.fhpY - y - 1;
+				y = frameData.constants.toneChangeY;
+				h = frameData.constants.fhpY - y - 1;
 				break;
 			case FHP:
-				y = DrawerUtils.fhpY;
-				h = DrawerUtils.lanesTop - y - 1;
+				y = frameData.constants.fhpY;
+				h = frameData.constants.lanesTop - y - 1;
 				break;
 			case GUITAR_NOTE:
-				y = DrawerUtils.lanesTop;
-				h = DrawerUtils.lanesBottom - y - 1;
+				y = frameData.constants.lanesTop;
+				h = frameData.constants.lanesBottom - y - 1;
 				break;
 			case HAND_SHAPE:
-				y = DrawerUtils.lanesBottom;
-				h = DrawerUtils.timingY - y - 1;
+				y = frameData.constants.lanesBottom;
+				h = frameData.constants.timingY - y - 1;
 				break;
 			default:
 				return;
@@ -336,7 +333,8 @@ public class GuitarDrawer {
 	public void drawGuitar(final FrameData frameData) {
 		final int strings = frameData.arrangement.tuning.strings();
 		final int panelWidth = chartPanel.getWidth();
-		final HighwayDrawer highwayDrawer = getHighwayDrawer(frameData.g, strings, frameData.time);
+		final HighwayDrawer highwayDrawer = getHighwayDrawer(frameData.g, frameData.arrangement.isBass(), strings,
+				frameData.time);
 
 		GuitarEventPointsDrawer.addEventPoints(frameData, panelWidth, highwayDrawer, guitarDrawerUtils);
 		GuitarToneChangeDrawer.addToneChanges(frameData, panelWidth, highwayDrawer, guitarDrawerUtils);
@@ -362,11 +360,11 @@ public class GuitarDrawer {
 
 		QualitySettingsFor2D.setQuality(frameData.g);
 		frameData.g.setColor(ColorLabel.LANE.color());
-		frameData.g.fillRect(0, lanesTop, width + 3, lanesHeight + 1);
+		frameData.g.fillRect(0, frameData.constants.lanesTop, width + 3, frameData.constants.lanesHeight + 1);
 
 		for (int string = 0; string < stringNames.length; string++) {
 			final int stringPosition = getStringPosition(string, stringNames.length);
-			final int y = getLaneY(stringPosition);
+			final int y = frameData.constants.getLaneY(stringPosition);
 			new CenteredText(new Position2D(x, y), stringNameFont, stringNames[string],
 					getStringBasedColor(StringColorLabelType.LANE, string, strings)).draw(frameData.g);
 		}

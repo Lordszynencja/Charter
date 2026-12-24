@@ -18,6 +18,7 @@ import log.charter.gui.components.containers.ParamsPane;
 import log.charter.gui.components.utils.RowedPosition;
 import log.charter.gui.components.utils.validators.BigDecimalValueValidator;
 import log.charter.gui.components.utils.validators.IntValueValidator;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class TempoBeatPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
@@ -27,6 +28,8 @@ public class TempoBeatPane extends ParamsPane {
 
 	private final ChartData chartData;
 	private final UndoSystem undoSystem;
+
+	private final EditPlace editPlace;
 
 	private final double audioLength;
 
@@ -46,10 +49,12 @@ public class TempoBeatPane extends ParamsPane {
 	}
 
 	public TempoBeatPane(final ChartData chartData, final CharterFrame charterFrame, final UndoSystem undoSystem,
-			final double audioLength, final Beat beat) {
+			final EditPlace editPlace, final double audioLength, final Beat beat) {
 		super(charterFrame, Label.TEMPO_BEAT_PANE, 250);
 		this.chartData = chartData;
 		this.undoSystem = undoSystem;
+
+		this.editPlace = editPlace;
 
 		this.audioLength = audioLength;
 
@@ -121,7 +126,7 @@ public class TempoBeatPane extends ParamsPane {
 	}
 
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		final int beatId = lastBeforeEqual(chartData.beats(), beat).findId(0);
 		saveBPMChange(beatId);

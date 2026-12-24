@@ -113,7 +113,7 @@ public class CurrentSelectionEditor extends RowedPanel implements Initiable {
 		final JCheckBox stringSelect = stringSelects.get(string);
 		stringSelect.setLocation(x, y);
 		stringSelect.setIcon(new CharterCheckBox.CheckBoxIcon(
-				getStringBasedColor(StringColorLabelType.NOTE, string, chartData.currentStrings())));
+				getStringBasedColor(StringColorLabelType.NOTE, string, chartData.strings())));
 		stringSelect.setVisible(true);
 	}
 
@@ -160,8 +160,9 @@ public class CurrentSelectionEditor extends RowedPanel implements Initiable {
 			stringSelects.forEach(s -> s.setSelected(false));
 		}
 
-		final ISelectionAccessor<? extends IVirtualPosition> selected = selectionManager.selectedAccessor();
-		if (selected == null || !selected.isSelected()) {
+		final ISelectionAccessor<? extends IVirtualPosition> selected = selectionManager
+				.selectedAccessor(chartData.defaultEditPlace());
+		if (selected == null || !selected.isSelected(chartData.defaultEditPlace())) {
 			hideAllfieldsExcept(NONE);
 			return;
 		}
@@ -241,8 +242,9 @@ public class CurrentSelectionEditor extends RowedPanel implements Initiable {
 			parts.recalculateSizes();
 		}
 
-		final ISelectionAccessor<? extends IVirtualPosition> selected = selectionManager.selectedAccessor();
-		if (selected == null || !selected.isSelected()) {
+		final ISelectionAccessor<? extends IVirtualPosition> selected = selectionManager
+				.selectedAccessor(chartData.defaultEditPlace());
+		if (selected == null || !selected.isSelected(chartData.defaultEditPlace())) {
 			hideAllfieldsExcept(NONE);
 			return;
 		}

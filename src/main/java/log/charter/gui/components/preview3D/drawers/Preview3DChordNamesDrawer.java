@@ -51,7 +51,7 @@ public class Preview3DChordNamesDrawer {
 
 		final double x0 = frets.min - 1.75;
 		final double x1 = x0 + chordNameSize * textureData.width / textureData.height;
-		final double y1 = getStringPosition(0, chartData.currentStrings()) + 0.5;
+		final double y1 = getStringPosition(0, chartData.strings()) + 0.5;
 		final double y0 = y1 + chordNameSize;
 
 		shadersHolder.new BaseTextureShaderDrawData()//

@@ -2,8 +2,6 @@ package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 
 import static log.charter.data.config.Config.showChordIds;
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.filledRectangle;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.strokedRectangle;
 
@@ -13,6 +11,7 @@ import java.awt.Font;
 import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.song.ChordTemplate;
 import log.charter.data.song.HandShape;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapePositionWithSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.Text;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.theme.HighwayDrawData;
@@ -20,29 +19,28 @@ import log.charter.gui.chartPanelDrawers.instruments.guitar.theme.ThemeHandShape
 import log.charter.util.data.Position2D;
 
 public class ModernThemeHandShapes implements ThemeHandShapes {
-	private static Font handShapesFont;
+	private final Font handShapesFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
 
-	public static void reloadGraphics() {
-		handShapesFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
-	}
-
+	private final DrawerConstants constants;
 	private final HighwayDrawData data;
 
-	public ModernThemeHandShapes(final HighwayDrawData data) {
+	public ModernThemeHandShapes(final DrawerConstants constants, final HighwayDrawData data) {
+		this.constants = constants;
 		this.data = data;
 	}
 
 	@Override
 	public void addHandShape(final int x, final int length, final boolean selected, final boolean highlighted,
 			final HandShape handShape, final ChordTemplate chordTemplate) {
-		final ShapePositionWithSize positionTop = new ShapePositionWithSize(x, lanesTop, length,
-				lanesBottom - lanesTop);
+		final ShapePositionWithSize positionTop = new ShapePositionWithSize(x, constants.lanesTop, length,
+				constants.lanesBottom - constants.lanesTop);
 		final Color fillColorAlpha = chordTemplate.arpeggio ? ColorLabel.HAND_SHAPE_ARPEGGIO.colorWithAlpha(32)
 				: ColorLabel.HAND_SHAPE.colorWithAlpha(32);
 
 		data.handShapes.add(filledRectangle(positionTop, fillColorAlpha));
 
-		final ShapePositionWithSize position = new ShapePositionWithSize(x, lanesBottom + 1, length, chartTextHeight);
+		final ShapePositionWithSize position = new ShapePositionWithSize(x, constants.lanesBottom + 1, length,
+				chartTextHeight);
 		final ColorLabel fillColor = chordTemplate.arpeggio ? ColorLabel.HAND_SHAPE_ARPEGGIO : ColorLabel.HAND_SHAPE;
 		data.handShapes.add(filledRectangle(position, fillColor, true));
 
@@ -60,14 +58,14 @@ public class ModernThemeHandShapes implements ThemeHandShapes {
 					: chordName + " [" + templateIdString + "]";
 		}
 		if (chordName != null) {
-			data.handShapes.add(new Text(new Position2D(x + 2, lanesBottom + 1), handShapesFont, chordName,
+			data.handShapes.add(new Text(new Position2D(x + 2, constants.lanesBottom + 1), handShapesFont, chordName,
 					ColorLabel.HAND_SHAPE_TEXT));
 		}
 	}
 
 	@Override
 	public void addHandShapeHighlight(final int x, final int length) {
-		final ShapePositionWithSize position = new ShapePositionWithSize(x, lanesBottom + 1, length - 1,
+		final ShapePositionWithSize position = new ShapePositionWithSize(x, constants.lanesBottom + 1, length - 1,
 				chartTextHeight);
 		data.handShapes.add(strokedRectangle(position, ColorLabel.HIGHLIGHT));
 	}

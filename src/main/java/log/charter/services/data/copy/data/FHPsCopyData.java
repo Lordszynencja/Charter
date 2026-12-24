@@ -9,6 +9,7 @@ import log.charter.data.song.position.FractionalPosition;
 import log.charter.data.types.PositionType;
 import log.charter.services.data.copy.data.positions.CopiedFHP;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 @XStreamAlias("fhpsCopyData")
 public class FHPsCopyData implements ICopyData {
@@ -29,8 +30,8 @@ public class FHPsCopyData implements ICopyData {
 	}
 
 	@Override
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition basePosition) {
-		ICopyData.simplePasteFractional(chartData, selectionManager, PositionType.FHP, basePosition, fhps);
+		ICopyData.simplePasteFractional(chartData, selectionManager, editPlace, PositionType.FHP, basePosition, fhps);
 	}
 }

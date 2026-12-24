@@ -19,6 +19,7 @@ import log.charter.data.song.vocals.VocalPath;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
@@ -120,13 +121,13 @@ public class BPMHalver {
 		moveArrangementsContentsForHalvedBeats(fromBeat);
 	}
 
-	public void halveBPM() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void halveBPM(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (!highlight.existingPosition || highlight.type != PositionType.BEAT) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final Label validation = validateHalving(highlight.id);
 		if (validation != null) {

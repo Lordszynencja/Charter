@@ -18,6 +18,7 @@ import log.charter.data.song.ToneChange;
 import log.charter.data.song.notes.ChordOrNote;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.services.data.ChartTimeHandler;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class GuitarUndoState extends UndoState {
 	private final int arrangementId;
@@ -49,12 +50,13 @@ public class GuitarUndoState extends UndoState {
 		handShapes = map(level.handShapes, HandShape::new);
 	}
 
-	public GuitarUndoState(final ChartData data) {
-		this(data, data.currentArrangement, data.currentLevel);
+	public GuitarUndoState(final ChartData data, final EditPlace editPlace) {
+		this(data, editPlace.arrangementId, editPlace.levelId);
 	}
 
 	@Override
-	public GuitarUndoState undo(final ChartData data, final ChartTimeHandler chartTimeHandler, final TextTab textTab) {
+	public GuitarUndoState undo(final ChartData data, final ChartTimeHandler chartTimeHandler, final TextTab textTab,
+			final EditPlace editPlace) {
 		final GuitarUndoState redo = new GuitarUndoState(data, arrangementId, levelId);
 
 		final Arrangement arrangement = data.songChart.arrangements.get(arrangementId);

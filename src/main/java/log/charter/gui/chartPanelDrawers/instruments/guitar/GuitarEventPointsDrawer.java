@@ -19,8 +19,8 @@ import log.charter.gui.chartPanelDrawers.instruments.guitar.highway.HighwayDrawe
 public class GuitarEventPointsDrawer {
 	private static void drawPreviousSection(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
-		final ItemWithDrawingPosition<EventPoint> section = guitarDrawerUtils.findPreviousSection(frameData.time,
-				highwayDrawer);
+		final ItemWithDrawingPosition<EventPoint> section = guitarDrawerUtils.findPreviousSection(frameData.chartPanel,
+				frameData.time, highwayDrawer);
 		if (section != null) {
 			highwayDrawer.addSection(section.item.section, section.x0, highlight);
 		}
@@ -28,8 +28,8 @@ public class GuitarEventPointsDrawer {
 
 	private static void drawNextSection(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
-		final ItemWithDrawingPosition<EventPoint> section = guitarDrawerUtils.findNextSection(frameData.time,
-				highwayDrawer);
+		final ItemWithDrawingPosition<EventPoint> section = guitarDrawerUtils.findNextSection(frameData.chartPanel,
+				frameData.time, highwayDrawer);
 		if (section != null) {
 			highwayDrawer.addSection(section.item.section, section.x0, highlight);
 		}
@@ -37,8 +37,8 @@ public class GuitarEventPointsDrawer {
 
 	private static void drawPreviousPhrase(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
-		final ItemWithDrawingPosition<EventPoint> phrase = guitarDrawerUtils.findPreviousPhrase(frameData.time,
-				highwayDrawer);
+		final ItemWithDrawingPosition<EventPoint> phrase = guitarDrawerUtils.findPreviousPhrase(frameData.chartPanel,
+				frameData.time, highwayDrawer);
 		if (phrase != null) {
 			final String phraseName = phrase.item.phrase;
 			final Phrase phraseInfo = frameData.arrangement.phrases.get(phraseName);
@@ -48,8 +48,8 @@ public class GuitarEventPointsDrawer {
 
 	private static void drawNextPhrase(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
-		final ItemWithDrawingPosition<EventPoint> phrase = guitarDrawerUtils.findNextPhrase(frameData.time,
-				highwayDrawer);
+		final ItemWithDrawingPosition<EventPoint> phrase = guitarDrawerUtils.findNextPhrase(frameData.chartPanel,
+				frameData.time, highwayDrawer);
 		if (phrase != null) {
 			final String phraseName = phrase.item.phrase;
 			final Phrase phraseInfo = frameData.arrangement.phrases.get(phraseName);

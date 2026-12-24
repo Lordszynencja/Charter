@@ -9,6 +9,7 @@ import log.charter.gui.components.containers.ParamsPane;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.services.data.copy.data.FullGuitarCopyData;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class GuitarSpecialPastePane extends ParamsPane {
 	private static boolean pasteSectionsDefault = true;
@@ -26,6 +27,8 @@ public class GuitarSpecialPastePane extends ParamsPane {
 	private final SelectionManager selectionManager;
 	private final UndoSystem undoSystem;
 
+	private final EditPlace editPlace;
+
 	private final FractionalPosition basePosition;
 
 	private final FullGuitarCopyData copyData;
@@ -38,16 +41,18 @@ public class GuitarSpecialPastePane extends ParamsPane {
 	private boolean pasteSounds = pasteSoundsDefault;
 	private boolean pasteHandShapes = pasteHandShapesDefault;
 
-	public GuitarSpecialPastePane(final ChartData data, final CharterFrame frame,
+	public GuitarSpecialPastePane(final ChartData chartData, final CharterFrame frame,
 			final ChordTemplatesEditorTab chordTemplatesEditorTab, final SelectionManager selectionManager,
-			final UndoSystem undoSystem, final FractionalPosition basePosition,
+			final UndoSystem undoSystem, final EditPlace editPlace, final FractionalPosition basePosition,
 			final FullGuitarCopyData fullGuitarCopyData) {
 		super(frame, Label.SPECIAL_GUITAR_PASTE_PANE, 300);
 
-		chartData = data;
+		this.chartData = chartData;
 		this.chordTemplatesEditorTab = chordTemplatesEditorTab;
 		this.selectionManager = selectionManager;
 		this.undoSystem = undoSystem;
+
+		this.editPlace = editPlace;
 
 		this.basePosition = basePosition;
 
@@ -75,7 +80,7 @@ public class GuitarSpecialPastePane extends ParamsPane {
 	}
 
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
 
 		pasteSectionsDefault = pasteSections;
@@ -87,19 +92,20 @@ public class GuitarSpecialPastePane extends ParamsPane {
 		pasteHandShapesDefault = pasteHandShapes;
 
 		if (pasteSections || pastePhrases || pasteEvents) {
-			copyData.beats.paste(chartData, selectionManager, basePosition, pasteSections, pastePhrases, pasteEvents);
+			copyData.beats.paste(chartData, selectionManager, editPlace, basePosition, pasteSections, pastePhrases,
+					pasteEvents);
 		}
 		if (pasteToneChanges) {
-			copyData.toneChanges.paste(chartData, selectionManager, basePosition);
+			copyData.toneChanges.paste(chartData, selectionManager, editPlace, basePosition);
 		}
 		if (pasteFHPs) {
-			copyData.fhps.paste(chartData, selectionManager, basePosition);
+			copyData.fhps.paste(chartData, selectionManager, editPlace, basePosition);
 		}
 		if (pasteHandShapes) {
-			copyData.handShapes.paste(chartData, selectionManager, basePosition);
+			copyData.handShapes.paste(chartData, selectionManager, editPlace, basePosition);
 		}
 		if (pasteSounds) {
-			copyData.sounds.paste(chartData, selectionManager, basePosition);
+			copyData.sounds.paste(chartData, selectionManager, editPlace, basePosition);
 			chordTemplatesEditorTab.refreshTemplates();
 		}
 	}

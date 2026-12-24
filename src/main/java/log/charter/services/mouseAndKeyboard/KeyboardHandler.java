@@ -8,17 +8,18 @@ import static java.awt.event.KeyEvent.VK_META;
 import static java.awt.event.KeyEvent.VK_RIGHT;
 import static java.awt.event.KeyEvent.VK_SHIFT;
 
+import java.awt.Component;
 import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.util.Optional;
 
 import log.charter.data.config.values.SecretsConfig;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.components.toolbar.ChartToolbar;
 import log.charter.io.Logger;
 import log.charter.services.Action;
 import log.charter.services.ActionHandler;
-import log.charter.services.editModes.ModeManager;
 
 public class KeyboardHandler implements KeyListener {
 	private static final int[] secretOptionsUnlockSequence = { //
@@ -36,8 +37,8 @@ public class KeyboardHandler implements KeyListener {
 	private static int secretOptionsUnlockSequencePosition = 0;
 
 	private ActionHandler actionHandler;
+	private ChartPanel chartPanel;
 	private ChartToolbar chartToolbar;
-	private ModeManager modeManager;
 
 	private Shortcut shortcut = new Shortcut();
 
@@ -59,7 +60,7 @@ public class KeyboardHandler implements KeyListener {
 	public void setRewind() {
 		shortcut.key = VK_LEFT;
 		heldAction = Action.MOVE_BACKWARD;
-		actionHandler.fireAction(heldAction);
+		actionHandler.fireAction(null, heldAction);
 	}
 
 	public void clearRewind() {
@@ -72,7 +73,7 @@ public class KeyboardHandler implements KeyListener {
 	public void setFastForward() {
 		shortcut.key = VK_RIGHT;
 		heldAction = Action.MOVE_FORWARD;
-		actionHandler.fireAction(heldAction);
+		actionHandler.fireAction(null, heldAction);
 	}
 
 	public void clearFastForward() {
@@ -106,16 +107,31 @@ public class KeyboardHandler implements KeyListener {
 		return scrollLock;
 	}
 
-	private void replaceHeldAction(final boolean fireAction) {
-		heldAction = ShortcutConfig.getAction(modeManager.getMode(), shortcut);
+	private ChartPanel getChartPanelFiringEvent(final KeyEvent e) {
+		Component c = e.getComponent();
+		while (c != null) {
+			if (c.getClass().equals(ChartPanel.class)) {
+				return (ChartPanel) c;
+			}
+
+			c = c.getParent();
+		}
+
+		return chartPanel;
+	}
+
+	private void replaceHeldAction(final ChartPanel firingPanel, final boolean fireAction) {
+		heldAction = ShortcutConfig.getAction(firingPanel.editPlace().editMode, shortcut);
 
 		if (fireAction && heldAction != null) {
-			actionHandler.fireAction(heldAction);
+			actionHandler.fireAction(firingPanel, heldAction);
 		}
 	}
 
 	@Override
 	public void keyPressed(final KeyEvent e) {
+		final ChartPanel firingPanel = getChartPanelFiringEvent(e);
+
 		Logger.debug("Pressed " + KeyEvent.getKeyText(e.getKeyCode()));
 
 		try {
@@ -126,27 +142,27 @@ public class KeyboardHandler implements KeyListener {
 
 			if (keyCode == VK_CONTROL) {
 				shortcut.ctrl = true;
-				replaceHeldAction(false);
+				replaceHeldAction(firingPanel, false);
 				return;
 			}
 			if (keyCode == VK_SHIFT) {
 				shortcut.shift = true;
-				replaceHeldAction(false);
+				replaceHeldAction(firingPanel, false);
 				return;
 			}
 			if (keyCode == VK_ALT) {
 				shortcut.alt = true;
-				replaceHeldAction(false);
+				replaceHeldAction(firingPanel, false);
 				return;
 			}
 			if (keyCode == VK_META) {
 				shortcut.command = true;
-				replaceHeldAction(false);
+				replaceHeldAction(firingPanel, false);
 				return;
 			}
 			if (keyCode == VK_INSERT) {
 				shortcut.insert = true;
-				replaceHeldAction(true);
+				replaceHeldAction(firingPanel, true);
 				return;
 			}
 			if (keyCode == KeyEvent.VK_SCROLL_LOCK) {
@@ -170,7 +186,7 @@ public class KeyboardHandler implements KeyListener {
 			}
 
 			shortcut.key = keyCode;
-			replaceHeldAction(true);
+			replaceHeldAction(firingPanel, true);
 			e.consume();
 		} catch (final Exception ex) {
 			Logger.error("Exception on key pressed " + KeyEvent.getKeyText(e.getKeyCode()), ex);
@@ -179,6 +195,7 @@ public class KeyboardHandler implements KeyListener {
 
 	@Override
 	public void keyReleased(final KeyEvent e) {
+		final ChartPanel firingPanel = getChartPanelFiringEvent(e);
 		Logger.debug("Released " + KeyEvent.getKeyText(e.getKeyCode()));
 
 		try {
@@ -197,23 +214,23 @@ public class KeyboardHandler implements KeyListener {
 			switch (keyCode) {
 				case VK_CONTROL:
 					shortcut.ctrl = false;
-					replaceHeldAction(false);
+					replaceHeldAction(firingPanel, false);
 					break;
 				case VK_SHIFT:
 					shortcut.shift = false;
-					replaceHeldAction(false);
+					replaceHeldAction(firingPanel, false);
 					break;
 				case VK_ALT:
 					shortcut.alt = false;
-					replaceHeldAction(false);
+					replaceHeldAction(firingPanel, false);
 					break;
 				case VK_META:
 					shortcut.command = false;
-					replaceHeldAction(false);
+					replaceHeldAction(firingPanel, false);
 					break;
 				case VK_INSERT:
 					shortcut.insert = false;
-					replaceHeldAction(false);
+					replaceHeldAction(firingPanel, false);
 					break;
 				default:
 					if (shortcut.key == keyCode) {

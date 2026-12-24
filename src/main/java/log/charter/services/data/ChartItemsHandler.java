@@ -37,7 +37,7 @@ import log.charter.services.data.fixers.LinkedNotesFixer;
 import log.charter.services.data.selection.ISelectionAccessor;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.CollectionUtils;
 
 public class ChartItemsHandler {
@@ -56,24 +56,25 @@ public class ChartItemsHandler {
 	private ArrangementFixer arrangementFixer;
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
-	private ModeManager modeManager;
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
-	public void delete() {
-		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager.selectedAccessor();
+	public void delete(final EditPlace editPlace) {
+		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager
+				.selectedAccessor(editPlace);
 		if (selectedAccessor.type() == PositionType.NONE || selectedAccessor.type() == PositionType.BEAT) {
 			return;
 		}
-		if (!selectedAccessor.isSelected()) {
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<IVirtualConstantPosition>> selected = selectedAccessor.getSelected();
+		final List<Selection<IVirtualConstantPosition>> selected = selectedAccessor.getSelected(editPlace);
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
-		delete(selectedAccessor.type(), selected.stream().map(selection -> selection.id).collect(Collectors.toList()));
+		delete(editPlace, selectedAccessor.type(),
+				selected.stream().map(selection -> selection.id).collect(Collectors.toList()));
 	}
 
 	private void deleteFromTo(final List<? extends IConstantFractionalPosition> items,
@@ -89,7 +90,8 @@ public class ChartItemsHandler {
 		}
 	}
 
-	private void deleteRelatedToNotes(final PositionType type, final List<IVirtualConstantPosition> selectedElements) {
+	private void deleteRelatedToNotes(final EditPlace editPlace, final PositionType type,
+			final List<IVirtualConstantPosition> selectedElements) {
 		final FractionalPosition selectionStart = selectedElements.get(0).toFraction(chartData.beats()).position();
 		final IVirtualConstantPosition lastElement = selectedElements.get(selectedElements.size() - 1);
 		FractionalPosition selectionEnd;
@@ -103,19 +105,20 @@ public class ChartItemsHandler {
 			selectionEnd = lastElement.toFraction(chartData.beats()).position();
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
 
-		deleteFromTo(chartData.currentFHPs(), selectionStart, selectionEnd);
-		deleteFromTo(chartData.currentSounds(), selectionStart, selectionEnd);
-		deleteFromTo(chartData.currentHandShapes(), selectionStart, selectionEnd);
+		deleteFromTo(chartData.fhps(editPlace), selectionStart, selectionEnd);
+		deleteFromTo(chartData.sounds(editPlace), selectionStart, selectionEnd);
+		deleteFromTo(chartData.handShapes(editPlace), selectionStart, selectionEnd);
 
-		arrangementFixer.fixNoteLengths(chartData.currentSounds());
+		arrangementFixer.fixNoteLengths(chartData.sounds(editPlace));
 	}
 
-	public void deleteRelated() {
-		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager.selectedAccessor();
-		if (!selectedAccessor.isSelected()) {
+	public void deleteRelated(final EditPlace editPlace) {
+		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager
+				.selectedAccessor(editPlace);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
@@ -123,33 +126,34 @@ public class ChartItemsHandler {
 			case FHP:
 			case GUITAR_NOTE:
 			case HAND_SHAPE:
-				deleteRelatedToNotes(selectedAccessor.type(), selectedAccessor.getSelectedElements());
+				deleteRelatedToNotes(editPlace, selectedAccessor.type(),
+						selectedAccessor.getSelectedElements(editPlace));
 				break;
 			default:
-				delete();
+				delete(editPlace);
 				break;
 		}
 	}
 
-	public void delete(final PositionType type, final List<Integer> idsToDelete) {
+	public void delete(final EditPlace editPlace, final PositionType type, final List<Integer> idsToDelete) {
 		if (type == PositionType.NONE || type == PositionType.BEAT//
 				|| idsToDelete.isEmpty()) {
 			return;
 		}
 
 		idsToDelete.sort((a, b) -> -Integer.compare(a, b));
-		final List<?> items = type.manager().getItems(chartData);
+		final List<?> items = type.manager().getItems(chartData, editPlace);
 		idsToDelete.forEach(id -> items.remove((int) id));
 
 		if (type == PositionType.TONE_CHANGE) {
-			chartData.currentArrangement().tones = chartData.currentArrangement().toneChanges.stream()//
+			chartData.arrangement(editPlace).tones = chartData.arrangement(editPlace).toneChanges.stream()//
 					.map(toneChange -> toneChange.toneName)//
 					.collect(Collectors.toCollection(HashSet::new));
 		}
 
 		switch (type) {
 			case GUITAR_NOTE:
-				arrangementFixer.fixNoteLengths(chartData.currentSounds());
+				arrangementFixer.fixNoteLengths(chartData.sounds(editPlace));
 				break;
 			default:
 				break;
@@ -176,12 +180,12 @@ public class ChartItemsHandler {
 		}
 	}
 
-	private void snapNotePositions( Stream<ChordOrNote> positions) {
-		positions=	positions.peek(c -> (c.isNote() ? c.note().bendValues.stream()
+	private void snapNotePositions(final EditPlace editPlace, Stream<ChordOrNote> positions) {
+		positions = positions.peek(c -> (c.isNote() ? c.note().bendValues.stream()
 				: c.chord().chordNotes.values().stream().flatMap(n -> n.bendValues.stream()))//
 				.forEach(p -> chartData.beats().snap(p)));
 
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 		snapPositions(positions, sounds);
 
 		arrangementFixer.fixNoteLengths(sounds);
@@ -193,103 +197,105 @@ public class ChartItemsHandler {
 		arrangementFixer.fixLengths(allPositions);
 	}
 
-	private <C extends IVirtualConstantPosition> void reselectAfterSnapping(final PositionType type,
-			final Collection<Selection<C>> selected) {
+	private <C extends IVirtualConstantPosition> void reselectAfterSnapping(final EditPlace editPlace,
+			final PositionType type, final Collection<Selection<C>> selected) {
 		final List<C> selectedPositions = map(selected, s -> s.selectable);
 
 		selectionManager.clear();
-		selectionManager.addSelectionForPositions(type, selectedPositions);
+		selectionManager.addSelectionForPositions(editPlace, type, selectedPositions);
 	}
 
-	public <T extends IVirtualPosition> void snapSelected() {
-		final ISelectionAccessor<T> accessor = selectionManager.selectedAccessor();
-		if (!accessor.isSelected() || asList(PositionType.BEAT, PositionType.NONE).contains(accessor.type())) {
+	public <T extends IVirtualPosition> void snapSelected(final EditPlace editPlace) {
+		final ISelectionAccessor<T> accessor = selectionManager.selectedAccessor(editPlace);
+		if (!accessor.isSelected(editPlace) || asList(PositionType.BEAT, PositionType.NONE).contains(accessor.type())) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
-		final List<Selection<T>> selected = accessor.getSelected();
+		final List<Selection<T>> selected = accessor.getSelected(editPlace);
 		switch (accessor.type()) {
 			case EVENT_POINT:
 				snapPositions(selected.stream().map(selection -> (EventPoint) selection.selectable),
-						chartData.currentEventPoints());
-				clearRepeatedPositions(chartData.currentEventPoints());
+						chartData.eventPoints(editPlace));
+				clearRepeatedPositions(chartData.eventPoints(editPlace));
 				break;
 			case FHP:
-				snapPositions(selected.stream().map(selection -> (FHP) selection.selectable), chartData.currentFHPs());
+				snapPositions(selected.stream().map(selection -> (FHP) selection.selectable),
+						chartData.fhps(editPlace));
 				break;
 			case TONE_CHANGE:
 				snapPositions(selected.stream().map(selection -> (ToneChange) selection.selectable),
-						chartData.currentToneChanges());
+						chartData.toneChanges(editPlace));
 				break;
 			case GUITAR_NOTE:
-				snapNotePositions(selected.stream().map(selection -> (ChordOrNote) selection.selectable));
+				snapNotePositions(editPlace, selected.stream().map(selection -> (ChordOrNote) selection.selectable));
 				break;
 			case HAND_SHAPE:
 				snapPositionsWithLength(selected.stream().map(selection -> (HandShape) selection.selectable),
-						chartData.currentArrangementLevel().handShapes);
+						chartData.handShapes(editPlace));
 				break;
 			case VOCAL:
 				snapPositionsWithLength(selected.stream().map(selection -> (Vocal) selection.selectable),
-						chartData.currentVocals().vocals);
+						chartData.vocals(editPlace).vocals);
 				break;
 			default:
 				break;
 		}
 
-		reselectAfterSnapping(accessor.type(), selected);
+		reselectAfterSnapping(editPlace, accessor.type(), selected);
 	}
 
-	private void snapAllOnVocals(final ISelectionAccessor<Vocal> accessor) {
-		undoSystem.addUndo();
+	private void snapAllOnVocals(final EditPlace editPlace, final ISelectionAccessor<Vocal> accessor) {
+		undoSystem.addUndo(editPlace);
 
-		final List<Selection<Vocal>> selected = accessor.getSelected();
+		final List<Selection<Vocal>> selected = accessor.getSelected(editPlace);
 		final FractionalPosition from = new FractionalPosition(
 				selected.get(0).selectable.toFraction(chartData.beats()).position());
 		final FractionalPosition to = new FractionalPosition(
 				selected.get(selected.size() - 1).selectable.toFraction(chartData.beats()).position());
-		snapPositionsWithLength(getFromTo(chartData.currentVocals().vocals, from, to).stream(),
-				chartData.currentVocals().vocals);
+		snapPositionsWithLength(getFromTo(chartData.vocals(editPlace).vocals, from, to).stream(),
+				chartData.vocals(editPlace).vocals);
 
-		reselectAfterSnapping(accessor.type(), selected);
+		reselectAfterSnapping(editPlace, accessor.type(), selected);
 	}
 
-	private <T extends IVirtualPosition> void snapAllOnGuitar(final ISelectionAccessor<T> accessor) {
-		undoSystem.addUndo();
+	private <T extends IVirtualPosition> void snapAllOnGuitar(final EditPlace editPlace,
+			final ISelectionAccessor<T> accessor) {
+		undoSystem.addUndo(editPlace);
 
-		final List<Selection<T>> selected = accessor.getSelected();
+		final List<Selection<T>> selected = accessor.getSelected(editPlace);
 		final FractionalPosition from = new FractionalPosition(
 				selected.get(0).selectable.toFraction(chartData.beats()).position());
 		final FractionalPosition to = new FractionalPosition(
 				selected.get(selected.size() - 1).selectable.toFraction(chartData.beats()).position());
-		final Arrangement arrangement = chartData.currentArrangement();
-		final Level level = chartData.currentArrangementLevel();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
+		final Level level = chartData.level(editPlace);
 		final Comparator<IVirtualConstantPosition> comparator = IVirtualConstantPosition.comparator(chartData.beats());
 
 		snapPositions(getFromTo(arrangement.eventPoints, from, to, comparator).stream(), arrangement.eventPoints);
 		snapPositions(getFromTo(arrangement.toneChanges, from, to, comparator).stream(), arrangement.toneChanges);
 		snapPositions(getFromTo(level.fhps, from, to, comparator).stream(), level.fhps);
-		snapNotePositions(getFromTo(level.sounds, from, to, comparator).stream());
+		snapNotePositions(editPlace, getFromTo(level.sounds, from, to, comparator).stream());
 		snapPositionsWithLength(getFromTo(level.handShapes, from, to, comparator).stream(), level.handShapes);
 
-		reselectAfterSnapping(accessor.type(), selected);
+		reselectAfterSnapping(editPlace, accessor.type(), selected);
 	}
 
 	@SuppressWarnings("unchecked")
-	public <T extends IVirtualPosition> void snapAll() {
-		final ISelectionAccessor<T> accessor = selectionManager.selectedAccessor();
-		if (!accessor.isSelected()) {
+	public <T extends IVirtualPosition> void snapAll(final EditPlace editPlace) {
+		final ISelectionAccessor<T> accessor = selectionManager.selectedAccessor(editPlace);
+		if (!accessor.isSelected(editPlace)) {
 			return;
 		}
 
-		switch (modeManager.getMode()) {
+		switch (editPlace.editMode) {
 			case GUITAR:
-				snapAllOnGuitar(accessor);
+				snapAllOnGuitar(editPlace, accessor);
 				break;
 			case VOCALS:
 				if (accessor.type() == PositionType.VOCAL) {
-					snapAllOnVocals((ISelectionAccessor<Vocal>) accessor);
+					snapAllOnVocals(editPlace, (ISelectionAccessor<Vocal>) accessor);
 				}
 				break;
 			case TEMPO_MAP:
@@ -299,9 +305,9 @@ public class ChartItemsHandler {
 		}
 	}
 
-	public void mapSounds(final Function<ChordOrNote, ChordOrNote> mapper) {
-		final List<ChordOrNote> sounds = chartData.currentArrangementLevel().sounds;
-		final List<Selection<ChordOrNote>> selected = selectionManager.getSelected(PositionType.GUITAR_NOTE);
+	public void mapSounds(final EditPlace editPlace, final Function<ChordOrNote, ChordOrNote> mapper) {
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
+		final List<Selection<ChordOrNote>> selected = selectionManager.getSelected(editPlace, PositionType.GUITAR_NOTE);
 
 		for (final Selection<ChordOrNote> selection : selected) {
 			sounds.set(selection.id, mapper.apply(selection.selectable));
@@ -337,10 +343,10 @@ public class ChartItemsHandler {
 		arrangementFixer.fixNoteLengthWithoutCutting(note, id, sounds);
 	}
 
-	public void changeSoundsLength(final List<Selection<ChordOrNote>> toChange, final int gridsChange,
-			final Set<Integer> editedStrings) {
+	public void changeSoundsLength(final EditPlace editPlace, final List<Selection<ChordOrNote>> toChange,
+			final int gridsChange, final Set<Integer> editedStrings) {
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 
 		for (final Selection<ChordOrNote> selected : toChange) {
 			selected.selectable.notes().forEach(note -> {

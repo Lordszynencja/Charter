@@ -2,8 +2,6 @@ package log.charter.gui.chartPanelDrawers.common.waveform;
 
 import static java.lang.Math.max;
 import static java.lang.Math.min;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
 import static log.charter.gui.chartPanelDrawers.common.waveform.WaveformMap.getSpanForLevel;
 import static log.charter.util.ScalingUtils.positionToX;
 import static log.charter.util.ScalingUtils.xToPosition;
@@ -14,9 +12,10 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.List;
 
-import log.charter.data.config.ChartPanelColors;
+import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.config.ZoomUtils;
 import log.charter.gui.ChartPanel;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.FrameData;
 import log.charter.gui.chartPanelDrawers.drawableShapes.QualitySettingsFor2D;
 import log.charter.gui.components.toolbar.ChartToolbar;
@@ -27,21 +26,16 @@ import log.charter.sound.data.AudioData;
 import log.charter.util.collections.Pair;
 
 public class WaveFormDrawer {
-	private static final Color normalColor = ChartPanelColors.ColorLabel.WAVEFORM_COLOR.color();
-	private static final Color highIntensityColor = ChartPanelColors.ColorLabel.WAVEFORM_RMS_COLOR.color();
-	private static final Color normalColorZoomed = ChartPanelColors.ColorLabel.WAVEFORM_COLOR.colorWithAlpha(32);
-	private static final Color highIntensityColorZoomed = ChartPanelColors.ColorLabel.WAVEFORM_RMS_COLOR
-			.colorWithAlpha(64);
+	private static class Constants {
+		public final int middle;
+		public final int height;
 
-	private static int getMiddle() {
-		return (lanesBottom + lanesTop) / 2;
+		public Constants(final DrawerConstants constants) {
+			middle = (constants.lanesBottom + constants.lanesTop) / 2;
+			height = (int) ((constants.lanesBottom - constants.lanesTop) / 2.05);
+		}
 	}
 
-	private static int getHeight() {
-		return (int) ((lanesBottom - lanesTop) / 2.05);
-	}
-
-	private ChartPanel chartPanel;
 	private ChartToolbar chartToolbar;
 	private ModeManager modeManager;
 	private ProjectAudioHandler projectAudioHandler;
@@ -80,7 +74,7 @@ public class WaveFormDrawer {
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
 	}
 
-	private void drawFromMap(final FrameData frameData) {
+	private void drawFromMap(final Constants constants, final FrameData frameData) {
 		final WaveformMap map = this.map;
 		if (map == null) {
 			return;
@@ -94,10 +88,8 @@ public class WaveFormDrawer {
 		final int timeSpan = getSpanForLevel(level.a);
 
 		final int width = frameData.panelWidth;
-		final int y = getMiddle();
-		final int fullHeight = getHeight();
 		final int start = max(0, (int) (xToPosition(0, time) / timeSpan));
-		final int end = min(level.b.size() - 1, (int) (xToPosition(chartPanel.getWidth(), time) / timeSpan));
+		final int end = min(level.b.size() - 1, (int) (xToPosition(width, time) / timeSpan));
 
 		final int[] heights = new int[width];
 		final boolean[] rms = new boolean[width];
@@ -109,11 +101,13 @@ public class WaveFormDrawer {
 				continue;
 			}
 
-			final int height = (int) (information.height * fullHeight);
-			heights[x] = Math.max(heights[x], height);
+			final int height = (int) (information.height * constants.height);
+			heights[x] = max(heights[x], height);
 			rms[x] |= showRMS && information.rms;
 		}
 
+		final Color normalColor = ColorLabel.WAVEFORM_COLOR.color();
+		final Color highIntensityColor = ColorLabel.WAVEFORM_RMS_COLOR.color();
 		final int xStart = max(0, positionToX(0, time));
 		final int xEnd = min(width - 1, positionToX(projectAudioHandler.audioLengthMs(), time));
 		for (int x = xStart; x <= xEnd; x++) {
@@ -121,16 +115,16 @@ public class WaveFormDrawer {
 			final int height = heights[x];
 
 			if (height > 0) {
-				g.fillRect(x, y - height, 1, 2 * height + 1);
+				g.fillRect(x, constants.middle - height, 1, 2 * height + 1);
 			} else {
-				g.fillRect(x, y, 1, 1);
+				g.fillRect(x, constants.middle, 1, 1);
 			}
 		}
 
 		QualitySettingsFor2D.setQuality(g);
 	}
 
-	private void drawFull(final Graphics g, final double time) {
+	private void drawFull(final Constants constants, final ChartPanel chartPanel, final Graphics g, final double time) {
 		final AudioData audio = projectAudioHandler.getAudio();
 		final float timeToFrameMultiplier = audio.format.getFrameRate() / 1000;
 
@@ -141,25 +135,26 @@ public class WaveFormDrawer {
 
 		float sample = audio.getSample(start, 0);
 
-		final int midY = getMiddle();
-		final int yScale = getHeight();
 		int x0 = 0;
 		int x1 = positionToX((int) ((start - 1) / timeToFrameMultiplier), time);
 		int y0 = 0;
-		int y1 = (int) (sample * yScale);
+		int y1 = (int) (sample * constants.height);
 		final RMSCalculator rmsCalculator = new RMSCalculator((int) timeToFrameMultiplier);
+
+		final Color normalColorZoomed = ColorLabel.WAVEFORM_COLOR.colorWithAlpha(32);
+		final Color highIntensityColorZoomed = ColorLabel.WAVEFORM_RMS_COLOR.colorWithAlpha(64);
 
 		for (int frame = start; frame < end; frame++) {
 			sample = audio.getSample(frame, 0);
 			x0 = x1;
 			x1 = positionToX(frame / timeToFrameMultiplier, time);
 			y0 = y1;
-			y1 = (int) (sample * yScale);
+			y1 = (int) (sample * constants.height);
 
 			rmsCalculator.addValue(sample);
 
 			g.setColor(rmsCalculator.getRMS() > 4 ? highIntensityColorZoomed : normalColorZoomed);
-			g.drawLine(x0, midY + y0, x1, midY + y1);
+			g.drawLine(x0, constants.middle + y0, x1, constants.middle + y1);
 		}
 	}
 
@@ -168,10 +163,12 @@ public class WaveFormDrawer {
 			return;
 		}
 
+		final Constants constants = new Constants(frameData.constants);
+
 		if (ZoomUtils.zoom > 10) {
-			drawFull(frameData.g, frameData.time);
+			drawFull(constants, frameData.chartPanel, frameData.g, frameData.time);
 		} else {
-			drawFromMap(frameData);
+			drawFromMap(constants, frameData);
 		}
 	}
 }

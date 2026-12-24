@@ -7,6 +7,8 @@ import java.util.Set;
 
 import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.types.PositionType;
+import log.charter.gui.ChartPanel;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 class SelectionAccessor<C extends IVirtualConstantPosition, P extends C, T extends P> implements ISelectionAccessor<T> {
 	private final SelectionList<C, P, T> selectionList;
@@ -21,8 +23,13 @@ class SelectionAccessor<C extends IVirtualConstantPosition, P extends C, T exten
 	}
 
 	@Override
-	public List<Selection<T>> getSelected() {
-		return selectionList.getSelected();
+	public List<Selection<T>> getSelected(final EditPlace editPlace) {
+		return selectionList.getSelected(editPlace);
+	}
+
+	@Override
+	public List<Selection<T>> getSelectedWithTemporary(final ChartPanel chartPanel) {
+		return selectionList.getSelectedWithTemporary(chartPanel);
 	}
 
 	@Override
@@ -44,12 +51,18 @@ class SelectionAccessor<C extends IVirtualConstantPosition, P extends C, T exten
 	}
 
 	@Override
-	public List<T> getSelectedElements() {
-		return selectionList.getSelectedElements();
+	public List<T> getSelectedElements(final EditPlace editPlace) {
+		return selectionList.getSelectedElements(editPlace);
 	}
 
 	@Override
-	public boolean isSelected() {
-		return !selectionList.getSelected().isEmpty();
+	public List<T> getSelectedElementsWithTemporary(final ChartPanel chartPanel) {
+		return selectionList.getSelectedElementsWithTemporary(chartPanel);
 	}
+
+	@Override
+	public boolean isSelected(final EditPlace editPlace) {
+		return !selectionList.getSelected(editPlace).isEmpty();
+	}
+
 }

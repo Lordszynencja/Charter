@@ -152,7 +152,7 @@ public class Preview3DCameraHandler {
 	}
 
 	public void updateFretFocus(final double frameTime) {
-		final List<FHP> fhps = chartData.currentArrangementLevel().fhps;
+		final List<FHP> fhps = chartData.fhps(chartData.defaultEditPlace());
 		int minFret = InstrumentConfig.frets;
 		int maxFret = 1;
 
@@ -219,7 +219,7 @@ public class Preview3DCameraHandler {
 		final CameraFinalData cameraFinalData;
 		if (SecretsConfig.explosionsShakyCamEnabled()) {
 			double shake = max(0, 1 - (System.nanoTime() - cameraShakeTime) / 1_000_000_000.0);
-			shake = pow(shake, 3) * cameraShakeStrength / chartData.currentStrings();
+			shake = pow(shake, 3) * cameraShakeStrength / chartData.strings();
 			cameraFinalData = new CameraFinalData(aspectRatio, shake);
 		} else {
 			cameraFinalData = new CameraFinalData(aspectRatio);

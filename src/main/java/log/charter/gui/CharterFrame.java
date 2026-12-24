@@ -2,6 +2,7 @@ package log.charter.gui;
 
 import static java.util.Arrays.asList;
 import static log.charter.data.config.SystemType.MAC;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 
 import java.awt.Component;
 import java.awt.Graphics;
@@ -23,8 +24,8 @@ import log.charter.data.config.Config;
 import log.charter.data.config.Localization.Label;
 import log.charter.data.config.SystemType;
 import log.charter.data.config.values.WindowStateConfig;
-import log.charter.data.song.Arrangement;
 import log.charter.gui.chartPanelDrawers.common.DrawerUtils;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.components.containers.CharterScrollPane;
 import log.charter.gui.components.containers.CharterTabbedPane;
 import log.charter.gui.components.containers.CharterTabbedPane.Tab;
@@ -50,15 +51,13 @@ import log.charter.services.CharterFrameComponentListener;
 import log.charter.services.CharterFrameWindowFocusListener;
 import log.charter.services.CharterFrameWindowListener;
 import log.charter.services.data.files.FileDropHandler;
-import log.charter.services.editModes.EditMode;
-import log.charter.services.editModes.ModeManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
 import log.charter.util.collections.Pair;
 import net.sf.image4j.codec.ico.ICODecoder;
 
 public class CharterFrame extends JFrame implements Initiable {
 	public enum TabType {
-		QUICK_EDIT, CHORD_TEMPLATES, AUDIO, ERRORS, PREVIEW_3D, TEXT, PDF, HELP
+		QUICK_EDIT, CHORD_TEMPLATES, AUDIO, ERRORS, PREVIEW_3D, SECOND_VIEW, TEXT, PDF, HELP
 	}
 
 	private static final long serialVersionUID = 3603305480386377813L;
@@ -72,7 +71,6 @@ public class CharterFrame extends JFrame implements Initiable {
 	private FileDropHandler fileDropHandler;
 	private HelpTab helpTab;
 	private KeyboardHandler keyboardHandler;
-	private ModeManager modeManager;
 	private PdfTab pdfTab;
 	private TextTab textTab;
 
@@ -103,12 +101,19 @@ public class CharterFrame extends JFrame implements Initiable {
 
 	private List<TabType> getTabsOrder() {
 		if (SystemType.is(MAC)) {
-			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.AUDIO, TabType.ERRORS, TabType.TEXT,
-					TabType.PDF, TabType.HELP);
+			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.AUDIO, TabType.ERRORS,
+					TabType.SECOND_VIEW, TabType.TEXT, TabType.PDF, TabType.HELP);
 		} else {
 			return asList(TabType.QUICK_EDIT, TabType.CHORD_TEMPLATES, TabType.AUDIO, TabType.ERRORS,
-					TabType.PREVIEW_3D, TabType.TEXT, TabType.PDF, TabType.HELP);
+					TabType.PREVIEW_3D, TabType.SECOND_VIEW, TabType.TEXT, TabType.PDF, TabType.HELP);
 		}
+	}
+
+	private ChartPanel prepareSecondChartPanel() {
+		final ChartPanel secondChartPanel = new ChartPanel(false);
+		charterContext.initObject(secondChartPanel);
+
+		return secondChartPanel;
 	}
 
 	private Function<TabType, Tab> makeTabGenerator(final Tab errorsParentTab) {
@@ -121,6 +126,7 @@ public class CharterFrame extends JFrame implements Initiable {
 			case PREVIEW_3D -> new Tab(Label.TAB_3D_PREVIEW, preview3DPanel);
 			case QUICK_EDIT -> new Tab(Label.TAB_QUICK_EDIT, new CharterScrollPane(currentSelectionEditor));
 			case PDF -> new Tab(Label.TAB_PDF, pdfTab);
+			case SECOND_VIEW -> new Tab(Label.SECOND_VIEW, prepareSecondChartPanel());
 			case TEXT -> new Tab(Label.TAB_TEXT, textTab);
 			default -> throw new IllegalArgumentException("Unknown tab to make: " + type.name());
 		};
@@ -188,12 +194,14 @@ public class CharterFrame extends JFrame implements Initiable {
 		final int width = WindowStateConfig.width - insets.left - insets.right;
 		final int height = WindowStateConfig.height - insets.top - insets.bottom - charterMenuBar.getHeight();
 
+		final DrawerConstants constants = constants(chartData);
+
 		final List<Pair<Component, Integer>> componentHeights = asList(//
 				new Pair<>(chartToolbar, chartToolbar.getHeight()), //
-				new Pair<>(chartPanel, DrawerUtils.editAreaHeight), //
-				new Pair<>(chartMap, DrawerUtils.chartMapHeight), //
+				new Pair<>(chartPanel, constants.editAreaHeight), //
+				new Pair<>(chartMap, constants.chartMapHeight), //
 				new Pair<>(tabs,
-						height - chartToolbar.getHeight() - DrawerUtils.editAreaHeight - DrawerUtils.chartMapHeight));
+						height - chartToolbar.getHeight() - constants.editAreaHeight - constants.chartMapHeight));
 
 		int y = 0;
 		for (final Pair<Component, Integer> componentHeight : componentHeights) {
@@ -214,12 +222,7 @@ public class CharterFrame extends JFrame implements Initiable {
 	}
 
 	public void updateSizes() {
-		final EditMode editMode = modeManager.getMode();
-		final Arrangement arrangement = chartData.currentArrangement();
-		final boolean bass = arrangement.isBass();
-		final int strings = arrangement.tuning.strings();
-
-		DrawerUtils.updateEditAreaSizes(editMode, bass, strings);
+		DrawerUtils.updateEditAreaSizes();
 		resize();
 	}
 

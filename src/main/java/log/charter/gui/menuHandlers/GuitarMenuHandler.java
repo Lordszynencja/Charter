@@ -139,8 +139,10 @@ class GuitarMenuHandler extends CharterMenuHandler {
 	}
 
 	private <T extends IVirtualConstantPosition> void addFHP() {
-		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager.selectedAccessor();
-		final List<IVirtualConstantPosition> selectedElements = selectedAccessor.getSelectedElements();
+		final ISelectionAccessor<IVirtualConstantPosition> selectedAccessor = selectionManager
+				.selectedAccessor(chartData.defaultEditPlace());
+		final List<IVirtualConstantPosition> selectedElements = selectedAccessor
+				.getSelectedElements(chartData.defaultEditPlace());
 		if (selectedElements.isEmpty()) {
 			return;
 		}
@@ -148,13 +150,13 @@ class GuitarMenuHandler extends CharterMenuHandler {
 		final IConstantFractionalPosition from = selectedElements.get(0).toFraction(chartData.beats());
 		final IConstantFractionalPosition to = selectedElements.get(selectedElements.size() - 1)
 				.toFraction(chartData.beats());
-		final List<ChordOrNote> soundsToAddFHPFor = getFromTo(chartData.currentSounds(), from, to);
+		final List<ChordOrNote> soundsToAddFHPFor = getFromTo(chartData.sounds(), from, to);
 		if (soundsToAddFHPFor.isEmpty()) {
 			return;
 		}
 
-		undoSystem.addUndo();
-		ArrangementFretHandPositionsCreator.createFHPs(chartData.beats(), chartData.currentChordTemplates(),
-				soundsToAddFHPFor, chartData.currentFHPs());
+		undoSystem.addUndo(chartData.defaultEditPlace());
+		ArrangementFretHandPositionsCreator.createFHPs(chartData.beats(), chartData.chordTemplates(), soundsToAddFHPFor,
+				chartData.fhps(chartData.defaultEditPlace()));
 	}
 }

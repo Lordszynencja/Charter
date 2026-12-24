@@ -223,9 +223,9 @@ public class ChartPositionGenerator {
 					modeManager.setMode(EditMode.TEMPO_MAP);
 				} else if (itemType == PositionType.SHOWLIGHT) {
 					modeManager.setMode(EditMode.SHOWLIGHTS);
-					selectionManager.setSelection(itemType, itemId);
+					selectionManager.setSelection(chartData.defaultEditPlace(), itemType, itemId);
 				} else {
-					selectionManager.setSelection(itemType, itemId);
+					selectionManager.setSelection(chartData.defaultEditPlace(), itemType, itemId);
 				}
 			}
 			if (tab != null) {

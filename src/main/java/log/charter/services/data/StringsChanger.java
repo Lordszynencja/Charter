@@ -26,6 +26,7 @@ import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.gui.components.tabs.selectionEditor.CurrentSelectionEditor;
 import log.charter.services.data.selection.Selection;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.collections.Pair;
 import log.charter.util.data.IntRange;
 
@@ -56,19 +57,23 @@ public class StringsChanger {
 	private UndoSystem undoSystem;
 
 	public class Action {
+		private final EditPlace editPlace;
+		private final Arrangement arrangement;
+		final List<ChordTemplate> chordTemplates;
 		private final IntRange stringRange;
 		private final int stringChange;
 		private final boolean fretChange;
 		private final Map<Integer, Integer> stringDifferences;
-		private final Arrangement arrangement = chartData.currentArrangement();
 
 		private final Set<Integer> idsVisited = new HashSet<>();
 
-		final Map<Integer, Integer> movedChordTemplates = new HashMap<>();
-		final List<ChordTemplate> chordTemplates = arrangement.chordTemplates;
+		private final Map<Integer, Integer> movedChordTemplates = new HashMap<>();
 
-		public Action(final Tuning tuning, final IntRange stringRange, final int stringChange,
-				final boolean fretChange) {
+		public Action(final EditPlace editPlace, final Tuning tuning, final IntRange stringRange,
+				final int stringChange, final boolean fretChange) {
+			this.editPlace = editPlace;
+			arrangement = chartData.arrangement(editPlace);
+			chordTemplates = arrangement.chordTemplates;
 			this.stringRange = stringRange;
 			this.stringChange = stringChange;
 			this.fretChange = fretChange;
@@ -87,7 +92,7 @@ public class StringsChanger {
 			sound.notes().forEach(note -> {
 				final int string = note.string();
 				final Pair<Integer, ChordOrNote> previousSound = ChordOrNote.findPreviousSoundWithIdOnString(string,
-						id - 1, chartData.currentSounds());
+						id - 1, chartData.sounds(editPlace));
 
 				if (previousSound != null && previousSound.b.getString(string).get().linkNext()) {
 					getSoundWithLinked(previousSound.b, previousSound.a, linkedSounds);
@@ -95,7 +100,7 @@ public class StringsChanger {
 
 				if (note.linkNext()) {
 					final Pair<Integer, ChordOrNote> nextSound = ChordOrNote.findNextSoundWithIdOnString(string, id + 1,
-							chartData.currentSounds());
+							chartData.sounds(editPlace));
 					if (nextSound != null) {
 						getSoundWithLinked(nextSound.b, nextSound.a, linkedSounds);
 					}
@@ -150,7 +155,7 @@ public class StringsChanger {
 		}
 
 		private boolean invalidStringChange(final HandShape handShape) {
-			final ChordTemplate template = chartData.currentChordTemplates().get(handShape.templateId);
+			final ChordTemplate template = chartData.chordTemplates(editPlace).get(handShape.templateId);
 			for (final Entry<Integer, Integer> fret : template.frets.entrySet()) {
 				if (invalidStringChangeForStringFret(fret.getKey(), fret.getValue())) {
 					return true;
@@ -274,8 +279,8 @@ public class StringsChanger {
 			handShape.templateId = newTemplateId;
 		}
 
-		public void moveStrings(final List<Selection<ChordOrNote>> selected) {
-			undoSystem.addUndo();
+		public void moveStrings(final EditPlace editPlace, final List<Selection<ChordOrNote>> selected) {
+			undoSystem.addUndo(editPlace);
 
 			for (final Selection<ChordOrNote> selection : selected) {
 				if (idsVisited.contains(selection.id)) {
@@ -296,14 +301,14 @@ public class StringsChanger {
 				}
 			}
 
-			guitarSoundsStatusesHandler.updateLinkedNotes(
+			guitarSoundsStatusesHandler.updateLinkedNotes(editPlace,
 					selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 			currentSelectionEditor.selectionChanged(true);
 			chordTemplatesEditorTab.refreshTemplates();
 		}
 
-		public void moveHandShapesStrings(final List<Selection<HandShape>> selected) {
-			undoSystem.addUndo();
+		public void moveHandShapesStrings(final EditPlace editPlace, final List<Selection<HandShape>> selected) {
+			undoSystem.addUndo(editPlace);
 
 			for (final Selection<HandShape> selection : selected) {
 				if (invalidStringChange(selection.selectable)) {

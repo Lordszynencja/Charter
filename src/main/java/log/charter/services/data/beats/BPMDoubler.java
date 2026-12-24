@@ -17,6 +17,7 @@ import log.charter.data.song.vocals.VocalPath;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
 
 public class BPMDoubler {
@@ -38,7 +39,7 @@ public class BPMDoubler {
 
 			currentBeat = nextBeat;
 		}
-		
+
 		beats.get(fromBeat).anchor = true;
 	}
 
@@ -103,13 +104,13 @@ public class BPMDoubler {
 		moveArrangementsContentsForDoubledBeats(fromBeat);
 	}
 
-	public void doubleBPM() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void doubleBPM(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (!highlight.existingPosition || highlight.type != PositionType.BEAT) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		doubleBeats(highlight.id);
 		moveContentForDoubledBeats(highlight.id);

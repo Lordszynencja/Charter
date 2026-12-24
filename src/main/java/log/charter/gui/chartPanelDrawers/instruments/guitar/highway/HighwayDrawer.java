@@ -23,11 +23,12 @@ public interface HighwayDrawer {
 		ModernHighwayDrawer.reloadGraphics();
 	}
 
-	public static HighwayDrawer getHighwayDrawer(final Graphics2D g, final int strings, final double time) {
+	public static HighwayDrawer getHighwayDrawer(final Graphics2D g, final boolean bass, final int strings,
+			final double time) {
 		return switch (GraphicalConfig.theme) {
-			case BASIC -> new DefaultHighwayDrawer(g, strings, time);
-			case SQUARE -> new SquareHighwayDrawer(g, strings, time);
-			case MODERN -> new ModernHighwayDrawer(g, strings, time);
+			case BASIC -> new DefaultHighwayDrawer(g, bass, strings, time);
+			case SQUARE -> new SquareHighwayDrawer(g, bass, strings, time);
+			case MODERN -> new ModernHighwayDrawer(g, bass, strings, time);
 		};
 	}
 

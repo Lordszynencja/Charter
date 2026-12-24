@@ -14,13 +14,14 @@ import log.charter.data.types.PositionType;
 import log.charter.io.Logger;
 import log.charter.services.data.copy.data.positions.CopiedFractionalPosition;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public interface ICopyData {
 	static <C extends IFractionalPosition, P extends C, T extends P, V extends CopiedFractionalPosition<T>> void simplePasteFractional(
-			final ChartData chartData, final SelectionManager selectionManager, final PositionType type,
-			final FractionalPosition basePosition, final List<V> positionsToPaste) {
+			final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
+			final PositionType type, final FractionalPosition basePosition, final List<V> positionsToPaste) {
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<T> positions = type.<C, P, T>manager().getItems(chartData);
+		final List<T> positions = type.<C, P, T>manager().getItems(chartData, editPlace);
 		final List<T> positionsToSelect = new ArrayList<>(positionsToPaste.size());
 
 		positionsToPaste.forEach(copiedPosition -> {
@@ -50,12 +51,13 @@ public interface ICopyData {
 		});
 
 		positions.sort(IConstantFractionalPosition::compareTo);
-		selectionManager.addSelectionForPositions(type, positionsToSelect);
+		selectionManager.addSelectionForPositions(editPlace, type, positionsToSelect);
 	}
 
 	public PositionType type();
 
 	public boolean isEmpty();
 
-	public void paste(ChartData chartData, SelectionManager selectionManager, FractionalPosition basePosition);
+	public void paste(ChartData chartData, SelectionManager selectionManager, EditPlace editPlace,
+			FractionalPosition basePosition);
 }

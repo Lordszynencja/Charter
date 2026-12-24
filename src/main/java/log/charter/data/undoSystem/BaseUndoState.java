@@ -4,29 +4,29 @@ import log.charter.data.ChartData;
 import log.charter.data.song.position.FractionalPosition;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.services.data.ChartTimeHandler;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class BaseUndoState extends UndoState {
 	private final UndoState internalUndoState;
 	private final FractionalPosition markerPosition;
 
-	public BaseUndoState(final ChartTimeHandler chartTimeHandler, final ModeManager modeManager, final ChartData data,
+	public BaseUndoState(final ChartData chartData, final ChartTimeHandler chartTimeHandler, final EditPlace editPlace,
 			final String text) {
-		switch (modeManager.getMode()) {
+		switch (editPlace.editMode) {
 			case GUITAR:
-				internalUndoState = new GuitarModeUndoState(data);
+				internalUndoState = new GuitarModeUndoState(chartData, editPlace);
 				break;
 			case TEMPO_MAP:
-				internalUndoState = new TempoMapUndoState(data, text);
+				internalUndoState = new TempoMapUndoState(chartData, text);
 				break;
 			case SHOWLIGHTS:
-				internalUndoState = new ShowlightsUndoState(data);
+				internalUndoState = new ShowlightsUndoState(chartData);
 				break;
 			case VOCALS:
-				internalUndoState = new VocalUndoState(data, text);
+				internalUndoState = new VocalUndoState(chartData, editPlace, text);
 				break;
 			default:
-				throw new RuntimeException("wrong edit mode " + modeManager.getMode());
+				throw new RuntimeException("wrong edit mode " + editPlace.editMode);
 		}
 
 		markerPosition = chartTimeHandler.timeFractional();
@@ -38,9 +38,10 @@ public class BaseUndoState extends UndoState {
 	}
 
 	@Override
-	public UndoState undo(final ChartData data, final ChartTimeHandler chartTimeHandler, final TextTab textTab) {
+	public UndoState undo(final ChartData chartData, final ChartTimeHandler chartTimeHandler, final TextTab textTab,
+			final EditPlace editPlace) {
 		final BaseUndoState redo = new BaseUndoState(markerPosition,
-				internalUndoState.undo(data, chartTimeHandler, textTab));
+				internalUndoState.undo(chartData, chartTimeHandler, textTab, editPlace));
 
 		chartTimeHandler.nextTime(markerPosition);
 

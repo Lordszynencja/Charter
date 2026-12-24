@@ -354,21 +354,10 @@ public class ArrangementFixer {
 		}
 	}
 
-	private List<Integer> removeId(final List<Integer> ids, final int idToRemove) {
-		return ids.stream()//
-				.filter(id -> id != idToRemove)//
-				.map(id -> id > idToRemove ? id - 1 : id)//
-				.collect(Collectors.toCollection(ArrayList::new));
-	}
-
 	private void joinSimilarLinkedNotes(final Level level) {
-		final boolean guitarSelected = selectionManager.selectedType() == PositionType.GUITAR_NOTE;
-		List<Integer> selectedNoteIds = guitarSelected ? selectionManager.getSelectedIds(PositionType.GUITAR_NOTE)
-				: null;
+		final boolean guitarSelected = selectionManager.selectedType(null) == PositionType.GUITAR_NOTE;
 
-		if (guitarSelected) {
-			selectionManager.clear();
-		}
+		boolean notesJoined = false;
 
 		for (int i = 0; i < level.sounds.size(); i++) {
 			final ChordOrNote sound = level.sounds.get(i);
@@ -415,17 +404,14 @@ public class ArrangementFixer {
 				}
 				note.linkNext = nextNote.linkNext;
 				level.sounds.remove(nextNoteId);
-				if (guitarSelected) {
-					selectedNoteIds = removeId(selectedNoteIds, nextNoteId);
-				}
+				notesJoined = true;
 
 				nextNoteId--;
 			}
-
 		}
 
-		if (guitarSelected) {
-			selectionManager.addSoundSelection(selectedNoteIds);
+		if (guitarSelected && notesJoined) {
+			selectionManager.clear();
 		}
 	}
 

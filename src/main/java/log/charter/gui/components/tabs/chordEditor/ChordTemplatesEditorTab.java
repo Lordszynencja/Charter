@@ -103,11 +103,11 @@ public class ChordTemplatesEditorTab extends RowedPanel implements Initiable {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
-		chartData.currentChordTemplates().set(currentChordTemplateId, new ChordTemplate(chordTemplate));
+		chartData.chordTemplates().set(currentChordTemplateId, new ChordTemplate(chordTemplate));
 
-		for (final Level level : chartData.currentArrangement().levels) {
+		for (final Level level : chartData.arrangement().levels) {
 			for (final ChordOrNote sound : level.sounds) {
 				if (sound.isNote() || sound.chord().templateId() != currentChordTemplateId) {
 					continue;
@@ -121,7 +121,7 @@ public class ChordTemplatesEditorTab extends RowedPanel implements Initiable {
 	private void refreshChordTemplateInfoSizes(final List<ChordTemplate> chordTemplates) {
 		int maxDifference = 5;
 		for (final ChordTemplate template : chordTemplates) {
-			final int bottom = template.getLowestNotOpenFret(chartData.currentArrangement().capo);
+			final int bottom = template.getLowestNotOpenFret(chartData.arrangement().capo);
 			final int top = template.getHighestFret();
 			final int range = top - bottom + 1;
 			if (maxDifference < range) {
@@ -136,7 +136,7 @@ public class ChordTemplatesEditorTab extends RowedPanel implements Initiable {
 	public void refreshTemplates() {
 		chordTemplatesList.getPanel().removeAll();
 
-		final List<ChordTemplate> chordTemplates = chartData.currentChordTemplates();
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 		chordTemplatesList.resizePanel(listWidth - 20, chordTemplates.size());
 		refreshChordTemplateInfoSizes(chordTemplates);
 
@@ -160,12 +160,12 @@ public class ChordTemplatesEditorTab extends RowedPanel implements Initiable {
 	}
 
 	private void setTemplate() {
-		if (currentChordTemplateId == null || currentChordTemplateId >= chartData.currentChordTemplates().size()) {
+		if (currentChordTemplateId == null || currentChordTemplateId >= chartData.chordTemplates().size()) {
 			currentChordTemplateId = null;
 			chordTemplate = new ChordTemplate();
 			setEditFieldsVisibility(false);
 		} else {
-			chordTemplate = new ChordTemplate(chartData.currentChordTemplates().get(currentChordTemplateId));
+			chordTemplate = new ChordTemplate(chartData.chordTemplates().get(currentChordTemplateId));
 			setEditFieldsVisibility(true);
 		}
 
@@ -174,7 +174,7 @@ public class ChordTemplatesEditorTab extends RowedPanel implements Initiable {
 	}
 
 	private void goToFirstUsageOfTemplate(final int id) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 
 		for (int i = arrangement.levels.size(); i >= 0; i--) {
 			final Level level = arrangement.getLevel(i);

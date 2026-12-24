@@ -335,6 +335,7 @@ public class Localization {
 		RS_SHOWLIGHTS_FILE("RS showlights file (XML)"), //
 		RS_SHOWLIGHTS("RS showlights"), //
 		SAVE_AS("Save as..."), //
+		SECOND_VIEW("Second view"), //
 		SECTION_AMBIENT("Ambient"), //
 		SECTION_BREAKDOWN("Breakdown"), //
 		SECTION_BRIDGE("Bridge"), //

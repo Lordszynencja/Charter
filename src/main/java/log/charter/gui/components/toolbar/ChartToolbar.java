@@ -1,5 +1,6 @@
 package log.charter.gui.components.toolbar;
 
+import static java.util.Arrays.asList;
 import static log.charter.data.config.GraphicalConfig.inputSize;
 import static log.charter.gui.components.simple.TextInputWithValidation.generateForInteger;
 import static log.charter.gui.components.utils.ComponentUtils.addLeftPressListener;
@@ -376,7 +377,7 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 		playButton.setHorizontalAlignment(CENTER);
 		playButton.setToolTipText(Label.PLAY_TOOLTIP.label());
 		playButton.setFocusable(false);
-		playButton.addActionListener(e -> actionHandler.fireAction(Action.PLAY_AUDIO));
+		playButton.addActionListener(e -> actionHandler.fireAction(null, Action.PLAY_AUDIO));
 		setPlayButtonIcon();
 
 		add(playButton);
@@ -497,10 +498,10 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 	}
 
 	@Override
-	public void updateTypingPartValue() {
+	public void updateTypingPartValue(final EditMode editMode) {
 		String text = "";
-		if (modeManager.modeIs(EditMode.TEMPO_MAP, EditMode.GUITAR)) {
-			final TypingPart typingPartValue = actionHandler.getTypingPart();
+		if (asList(EditMode.TEMPO_MAP, EditMode.GUITAR).contains(editMode)) {
+			final TypingPart typingPartValue = actionHandler.getTypingPart(editMode);
 
 			for (int i = 0; i < typingPartValue.part(); i++) {
 				text += "▮/";
@@ -521,7 +522,7 @@ public class ChartToolbar extends JToolBar implements IChartToolbar, Initiable {
 		updateWaveformValues();
 		repeater.setSelected(repeatManager.isOn());
 		updateGridSizeAndTypeValues();
-		updateTypingPartValue();
+		updateTypingPartValue(modeManager.getMode());
 
 		volume.field.setValue(getVolumeAsInteger(projectAudioHandler.getVolume()));
 

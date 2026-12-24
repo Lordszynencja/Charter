@@ -24,6 +24,7 @@ import log.charter.gui.components.containers.CharterScrollPane;
 import log.charter.gui.components.containers.ParamsPane;
 import log.charter.gui.components.simple.CharterSelect;
 import log.charter.gui.components.simple.CharterSelect.ItemHolder;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class ShowlightPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
@@ -40,19 +41,23 @@ public class ShowlightPane extends ParamsPane {
 		return availableTypes;
 	}
 
-	private final ChartData data;
+	private final ChartData chartData;
 	private final UndoSystem undoSystem;
+
+	private final EditPlace editPlace;
+
+	private final Showlight showlight;
 
 	private DefaultTableModel tableModel;
 	private JTable showlightTypesTable;
 
-	private final Showlight showlight;
-
-	public ShowlightPane(final ChartData data, final CharterFrame frame, final UndoSystem undoSystem,
-			final Showlight showlight, final Runnable onCancel) {
-		super(frame, Label.SHOWLIGHT_PANE, 400);
-		this.data = data;
+	public ShowlightPane(final ChartData chartData, final CharterFrame charterFrame, final UndoSystem undoSystem,
+			final EditPlace editPlace, final Showlight showlight, final Runnable onCancel) {
+		super(charterFrame, Label.SHOWLIGHT_PANE, 400);
+		this.chartData = chartData;
 		this.undoSystem = undoSystem;
+
+		this.editPlace = editPlace;
 
 		this.showlight = showlight;
 
@@ -64,8 +69,8 @@ public class ShowlightPane extends ParamsPane {
 	}
 
 	public ShowlightPane(final ChartData data, final CharterFrame frame, final UndoSystem undoSystem,
-			final Showlight showlight) {
-		this(data, frame, undoSystem, showlight, () -> {});
+			final EditPlace editPlace, final Showlight showlight) {
+		this(data, frame, undoSystem, editPlace, showlight, () -> {});
 	}
 
 	private void prepareShowlightTypesTable(final AtomicInteger row) {
@@ -159,11 +164,11 @@ public class ShowlightPane extends ParamsPane {
 
 	@SuppressWarnings("unchecked")
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		if (!hasValues()) {
-			data.showlights().remove(showlight);
-			data.songChart.refreshShowlightsLists();
+			chartData.showlights().remove(showlight);
+			chartData.songChart.refreshShowlightsLists();
 			return;
 		}
 
@@ -174,6 +179,6 @@ public class ShowlightPane extends ParamsPane {
 				showlight.types.add(value.item);
 			}
 		}
-		data.songChart.refreshShowlightsLists();
+		chartData.songChart.refreshShowlightsLists();
 	}
 }

@@ -31,7 +31,8 @@ public class FHPDrawData implements IConstantPosition {
 			fhpTimeTo = audioLength;
 		}
 
-		final List<EventPoint> phrases = filter(chartData.currentEventPoints(), e -> e.hasPhrase());
+		final List<EventPoint> phrases = filter(chartData.eventPoints(chartData.defaultEditPlace()),
+				e -> e.hasPhrase());
 		final EventPoint nextPhraseIteration = firstAfter(phrases, fhp).find();
 		if (nextPhraseIteration != null) {
 			fhpTimeTo = min(fhpTimeTo, nextPhraseIteration.position(beats));
@@ -43,14 +44,14 @@ public class FHPDrawData implements IConstantPosition {
 
 	public static List<FHPDrawData> getFHPsForTimeSpan(final ChartData chartData, final double audioLength,
 			final double timeFrom, final double timeTo) {
-		if (chartData.currentArrangementLevel() == null) {
+		if (chartData.level(chartData.defaultEditPlace()) == null) {
 			return asList(new FHPDrawData(timeFrom, timeTo, 0, 4));
 		}
 
 		final ImmutableBeatsMap beats = chartData.beats();
 
 		final List<FHPDrawData> fhpsToDraw = new ArrayList<>();
-		final List<FHP> fhps = chartData.currentFHPs();
+		final List<FHP> fhps = chartData.fhps(chartData.defaultEditPlace());
 
 		final int fhpsFrom = lastBeforeEqual(fhps, new Position(timeFrom).toFraction(beats)).findId(0);
 		final Integer fhpsTo = lastBeforeEqual(fhps, new Position(timeTo).toFraction(beats)).findId();

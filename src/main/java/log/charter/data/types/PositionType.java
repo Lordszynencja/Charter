@@ -2,12 +2,7 @@ package log.charter.data.types;
 
 import static log.charter.data.song.position.virtual.IVirtualPosition.fractionalPositionManager;
 import static log.charter.data.song.position.virtual.IVirtualPosition.positionManager;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.beatTextY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.fhpY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.timingY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.toneChangeY;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 import static log.charter.util.CollectionUtils.lastBeforeEqual;
 import static log.charter.util.CollectionUtils.mapWithId;
 
@@ -23,21 +18,30 @@ import log.charter.data.ChartData;
 import log.charter.data.song.BeatsMap.ImmutableBeatsMap;
 import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.song.position.virtual.IVirtualPosition.PositionDataTypeManager;
-import log.charter.services.editModes.EditMode;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public enum PositionType {
-	FHP(false, fractionalPositionManager, ChartData::currentFHPs, PositionWithIdAndType::of), //
-	BEAT(false, positionManager, ChartData::beats, PositionWithIdAndType::of), //
-	EVENT_POINT(false, fractionalPositionManager, ChartData::currentEventPoints, PositionWithIdAndType::of), //
-	GUITAR_NOTE(true, fractionalPositionManager, ChartData::currentSounds, PositionWithIdAndType::of), //
-	HAND_SHAPE(true, fractionalPositionManager, ChartData::currentHandShapes, PositionWithIdAndType::of), //
-	NONE(false, positionManager, chartData -> new ArrayList<>(), (beats, id, item) -> PositionWithIdAndType.none()), //
-	TONE_CHANGE(false, fractionalPositionManager, ChartData::currentToneChanges, PositionWithIdAndType::of), //
-	SHOWLIGHT(false, fractionalPositionManager, chartData -> chartData.showlights(), PositionWithIdAndType::of), //
-	VOCAL(true, fractionalPositionManager, chartData -> chartData.currentVocals().vocals, PositionWithIdAndType::of);
+	FHP(false, fractionalPositionManager, (chartData, editPlace) -> chartData.fhps(editPlace),
+			PositionWithIdAndType::of), //
+	BEAT(false, positionManager, (chartData, editPlace) -> chartData.beats(), PositionWithIdAndType::of), //
+	EVENT_POINT(false, fractionalPositionManager, (chartData, editPlace) -> chartData.eventPoints(editPlace),
+			PositionWithIdAndType::of), //
+	GUITAR_NOTE(true, fractionalPositionManager, (chartData, editPlace) -> chartData.sounds(editPlace),
+			PositionWithIdAndType::of), //
+	HAND_SHAPE(true, fractionalPositionManager, (chartData, editPlace) -> chartData.handShapes(editPlace),
+			PositionWithIdAndType::of), //
+	NONE(false, positionManager, (chartData, editPlace) -> new ArrayList<>(),
+			(beats, id, item) -> PositionWithIdAndType.none()), //
+	TONE_CHANGE(false, fractionalPositionManager, (chartData, editPlace) -> chartData.toneChanges(editPlace),
+			PositionWithIdAndType::of), //
+	SHOWLIGHT(false, fractionalPositionManager, (chartData, editPlace) -> chartData.showlights(),
+			PositionWithIdAndType::of), //
+	VOCAL(true, fractionalPositionManager, (chartData, editPlace) -> chartData.vocals(editPlace).vocals,
+			PositionWithIdAndType::of);
 
 	private static interface PositionTypeItemsSupplier<T> {
-		List<T> items(ChartData chartData);
+		List<T> items(ChartData chartData, EditPlace editPlace);
 	}
 
 	private static interface PositionWithIdMapper<T> {
@@ -68,12 +72,14 @@ public enum PositionType {
 			return positionDataTypeManager.constantOf(items);
 		}
 
-		public List<T> getItems(final ChartData chartData) {
-			return itemsSupplier.items(chartData);
+		public List<T> getItems(final ChartData chartData, final EditPlace editPlace) {
+			return itemsSupplier.items(chartData, editPlace);
 		}
 
-		public List<PositionWithIdAndType> getPositionsWithIdsAndTypes(final ChartData chartData) {
-			return mapWithId(itemsSupplier.items(chartData), (id, item) -> itemMapper.map(chartData.beats(), id, item));
+		public List<PositionWithIdAndType> getPositionsWithIdsAndTypes(final ChartData chartData,
+				final EditPlace editPlace) {
+			return mapWithId(itemsSupplier.items(chartData, editPlace),
+					(id, item) -> itemMapper.map(chartData.beats(), id, item));
 		}
 
 		private <A extends C> Optional<Integer> findIdForPosition(final List<T> items, final A position,
@@ -89,8 +95,9 @@ public enum PositionType {
 			return Optional.of(id);
 		}
 
-		public List<Integer> getIdsForPositions(final ChartData chartData, final Collection<C> positions) {
-			final List<T> items = itemsSupplier.items(chartData);
+		public List<Integer> getIdsForPositions(final ChartData chartData, final EditPlace editPlace,
+				final Collection<C> positions) {
+			final List<T> items = itemsSupplier.items(chartData, editPlace);
 			final Comparator<C> comparator = comparator();
 			return positions.stream()//
 					.flatMap(p -> findIdForPosition(items, p, comparator).stream())//
@@ -108,65 +115,67 @@ public enum PositionType {
 		manager = new PositionTypeManager<>(positionDataTypeManager, itemsSupplier, itemMapper);
 	}
 
-	private static PositionType fromYGuitar(final int y) {
-		if (y < toneChangeY) {
+	private static PositionType fromYGuitar(final DrawerConstants constants, final int y) {
+		if (y < constants.toneChangeY) {
 			return EVENT_POINT;
 		}
-		if (y < fhpY) {
+		if (y < constants.fhpY) {
 			return TONE_CHANGE;
 		}
-		if (y < lanesTop) {
+		if (y < constants.lanesTop) {
 			return FHP;
 		}
-		if (y < lanesBottom) {
+		if (y < constants.lanesBottom) {
 			return GUITAR_NOTE;
 		}
-		if (y < timingY + 2) {
+		if (y < constants.timingY + 2) {
 			return HAND_SHAPE;
 		}
 
 		return NONE;
 	}
 
-	private static PositionType fromYTempoMap(final int y) {
-		if (y < beatTextY) {
+	private static PositionType fromYTempoMap(final DrawerConstants constants, final int y) {
+		if (y < constants.beatTextY) {
 			return NONE;
 		}
-		if (y < lanesBottom) {
+		if (y < constants.lanesBottom) {
 			return BEAT;
 		}
 
 		return NONE;
 	}
 
-	private static PositionType fromYShowlights(final int y) {
-		if (y < lanesTop) {
+	private static PositionType fromYShowlights(final DrawerConstants constants, final int y) {
+		if (y < constants.lanesTop) {
 			return NONE;
 		}
-		if (y < lanesBottom) {
+		if (y < constants.lanesBottom) {
 			return SHOWLIGHT;
 		}
 
 		return NONE;
 	}
 
-	private static PositionType fromYVocals(final int y) {
-		if (y < lanesTop) {
+	private static PositionType fromYVocals(final DrawerConstants constants, final int y) {
+		if (y < constants.lanesTop) {
 			return NONE;
 		}
-		if (y >= lanesTop && y < lanesBottom) {
+		if (y >= constants.lanesTop && y < constants.lanesBottom) {
 			return VOCAL;
 		}
 
 		return NONE;
 	}
 
-	public static PositionType fromY(final int y, final EditMode mode) {
-		return switch (mode) {
-			case GUITAR -> fromYGuitar(y);
-			case TEMPO_MAP -> fromYTempoMap(y);
-			case SHOWLIGHTS -> fromYShowlights(y);
-			case VOCALS -> fromYVocals(y);
+	public static PositionType fromY(final ChartData chartData, final EditPlace editPlace, final int y) {
+		final DrawerConstants constants = constants(chartData, editPlace);
+
+		return switch (editPlace.editMode) {
+			case GUITAR -> fromYGuitar(constants, y);
+			case TEMPO_MAP -> fromYTempoMap(constants, y);
+			case SHOWLIGHTS -> fromYShowlights(constants, y);
+			case VOCALS -> fromYVocals(constants, y);
 			case EMPTY -> NONE;
 			default -> NONE;
 		};
@@ -178,11 +187,11 @@ public enum PositionType {
 	}
 
 	@SuppressWarnings("unchecked")
-	public <T> List<T> getPositions(final ChartData data) {
-		return (List<T>) manager.getItems(data);
+	public <T> List<T> getPositions(final ChartData data, final EditPlace editPlace) {
+		return (List<T>) manager.getItems(data, editPlace);
 	}
 
-	public List<PositionWithIdAndType> getPositionsWithIdsAndTypes(final ChartData data) {
-		return manager.getPositionsWithIdsAndTypes(data);
+	public List<PositionWithIdAndType> getPositionsWithIdsAndTypes(final ChartData data, final EditPlace editPlace) {
+		return manager.getPositionsWithIdsAndTypes(data, editPlace);
 	}
 }

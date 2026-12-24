@@ -2,8 +2,6 @@ package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 
 import static java.lang.Math.min;
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.fhpY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.lineVertical;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.strokedRectangle;
 
@@ -13,6 +11,7 @@ import java.awt.Graphics2D;
 import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.config.GraphicalConfig;
 import log.charter.data.song.FHP;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapePositionWithSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapeSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.Text;
@@ -21,19 +20,13 @@ import log.charter.gui.chartPanelDrawers.instruments.guitar.theme.ThemeFHPs;
 import log.charter.util.data.Position2D;
 
 public class ModernThemeFHPs implements ThemeFHPs {
-	private static Font fhpFont;
+	private final Font fhpFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
 
-	static {
-		reloadGraphics();
-	}
-
-	public static void reloadGraphics() {
-		fhpFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
-	}
-
+	private final DrawerConstants constants;
 	private final HighwayDrawData data;
 
-	public ModernThemeFHPs(final HighwayDrawData highwayDrawerData) {
+	public ModernThemeFHPs(final DrawerConstants constants, final HighwayDrawData highwayDrawerData) {
+		this.constants = constants;
 		data = highwayDrawerData;
 	}
 
@@ -42,13 +35,12 @@ public class ModernThemeFHPs implements ThemeFHPs {
 	}
 
 	private Text generateText(final String label, final int x) {
-		return new Text(
-				new Position2D(x + GraphicalConfig.chartTextHeight / 3, fhpY + GraphicalConfig.chartTextHeight / 3),
-				fhpFont, label, ColorLabel.FHP);
+		return new Text(new Position2D(x + GraphicalConfig.chartTextHeight / 3,
+				constants.fhpY + GraphicalConfig.chartTextHeight / 3), fhpFont, label, ColorLabel.FHP);
 	}
 
 	private void addFHP(final String label, final int x) {
-		data.fhps.add(lineVertical(x, fhpY, lanesBottom, ColorLabel.FHP));
+		data.fhps.add(lineVertical(x, constants.fhpY, constants.lanesBottom, ColorLabel.FHP));
 		data.fhps.add(generateText(label, x));
 	}
 
@@ -67,8 +59,8 @@ public class ModernThemeFHPs implements ThemeFHPs {
 	}
 
 	private void addFHPBox(final int x, final ColorLabel color) {
-		final int top = fhpY - 1;
-		final int bottom = lanesBottom + 1;
+		final int top = constants.fhpY - 1;
+		final int bottom = constants.lanesBottom + 1;
 		final ShapePositionWithSize fhpPosition = new ShapePositionWithSize(x - 1, top, 2, bottom - top);
 		data.fhps.add(strokedRectangle(fhpPosition, color));
 	}
@@ -86,7 +78,7 @@ public class ModernThemeFHPs implements ThemeFHPs {
 
 	@Override
 	public void addFHPHighlight(final int x) {
-		data.fhps.add(lineVertical(x, fhpY, lanesBottom, ColorLabel.HIGHLIGHT));
+		data.fhps.add(lineVertical(x, constants.fhpY, constants.lanesBottom, ColorLabel.HIGHLIGHT));
 	}
 
 }

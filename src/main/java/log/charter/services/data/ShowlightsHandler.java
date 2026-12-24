@@ -11,6 +11,7 @@ import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.panes.songEdits.ShowlightPane;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.CollectionUtils;
 
 public class ShowlightsHandler {
@@ -20,7 +21,7 @@ public class ShowlightsHandler {
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
-	public void insertShowlight() {
+	public void insertShowlight(final EditPlace editPlace) {
 		selectionManager.clear();
 		final FractionalPosition position = chartData.beats()
 				.getPositionFromGridClosestTo(new ConstantPosition(chartTimeHandler.time()));
@@ -28,11 +29,11 @@ public class ShowlightsHandler {
 		Integer id = CollectionUtils.lastBeforeEqual(chartData.showlights(), position).findId();
 		Showlight showlight = id == null ? null : chartData.showlights().get(id);
 		if (showlight != null && showlight.position().equals(position)) {
-			new ShowlightPane(chartData, charterFrame, undoSystem, showlight);
+			new ShowlightPane(chartData, charterFrame, undoSystem, editPlace, showlight);
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		showlight = new Showlight(position.toFraction(chartData.beats()).position());
 		final List<Showlight> showlights = chartData.showlights();
@@ -42,10 +43,10 @@ public class ShowlightsHandler {
 			id++;
 		}
 		showlights.add(id, showlight);
-		selectionManager.addSelection(PositionType.SHOWLIGHT, id);
+		selectionManager.addSelection(editPlace, PositionType.SHOWLIGHT, id);
 
-		new ShowlightPane(chartData, charterFrame, undoSystem, showlight, () -> {
-			undoSystem.undo();
+		new ShowlightPane(chartData, charterFrame, undoSystem, editPlace, showlight, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}

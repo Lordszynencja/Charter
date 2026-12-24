@@ -62,12 +62,12 @@ public class ToneChangeSelectionEditor extends SelectionEditorPart<ToneChange> {
 	}
 
 	private List<String> getPossibleValues(final String name) {
-		final List<String> tones = chartData.currentArrangement().tones.stream()//
+		final List<String> tones = chartData.arrangement().tones.stream()//
 				.filter(toneName -> !toneName.equals(name) && toneName.toLowerCase().contains(name.toLowerCase()))//
 				.collect(Collectors.toCollection(ArrayList::new));
-		if (!tones.contains(chartData.currentArrangement().startingTone)
-				&& !name.equals(chartData.currentArrangement().startingTone)) {
-			tones.add(chartData.currentArrangement().startingTone);
+		if (!tones.contains(chartData.arrangement().startingTone)
+				&& !name.equals(chartData.arrangement().startingTone)) {
+			tones.add(chartData.arrangement().startingTone);
 		}
 
 		return tones;
@@ -89,7 +89,7 @@ public class ToneChangeSelectionEditor extends SelectionEditorPart<ToneChange> {
 	}
 
 	private boolean isToneOverLimit(final String name, final List<ToneChange> selected) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		if (arrangement.tones.contains(name)) {
 			return false;
 		}
@@ -109,18 +109,19 @@ public class ToneChangeSelectionEditor extends SelectionEditorPart<ToneChange> {
 	public void onToneNameChange(final String name) {
 		clearError();
 
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		if (name.isBlank()) {
 			setError(TONE_NAME_CANT_BE_EMPTY);
 			return;
 		}
-		final List<ToneChange> selected = selectionManager.getSelectedElements(PositionType.TONE_CHANGE);
+		final List<ToneChange> selected = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.TONE_CHANGE);
 		if (isToneOverLimit(name, selected)) {
 			setError(TONE_NAME_PAST_LIMIT);
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
 		for (final ToneChange toneChange : selected) {
 			toneChange.toneName = name;

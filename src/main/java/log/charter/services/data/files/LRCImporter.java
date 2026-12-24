@@ -8,12 +8,9 @@ import log.charter.data.song.position.FractionalPosition;
 import log.charter.data.song.vocals.Vocal;
 import log.charter.data.song.vocals.Vocal.VocalFlag;
 import log.charter.data.song.vocals.VocalPath;
-import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.utils.ComponentUtils;
-import log.charter.gui.components.utils.ComponentUtils.ConfirmAnswer;
 import log.charter.services.data.fixers.ArrangementFixer;
-import log.charter.services.editModes.EditMode;
 import log.charter.services.editModes.ModeManager;
 import log.charter.util.RW;
 
@@ -44,7 +41,7 @@ public class LRCImporter {
 					text.strip(), //
 					phraseEnd ? VocalFlag.PHRASE_END : VocalFlag.NONE);
 
-			chartData.currentVocals().vocals.add(newVocal);
+			chartData.vocals().vocals.add(newVocal);
 		}
 
 		private void addLine(final String line) {
@@ -88,23 +85,12 @@ public class LRCImporter {
 	private ChartData chartData;
 	private CharterFrame charterFrame;
 	private ModeManager modeManager;
-	private UndoSystem undoSystem;
 
 	public void importLRCFile(final File file) {
-		if (!chartData.currentVocals().vocals.isEmpty()) {
-			final ConfirmAnswer answer = ComponentUtils.askYesNo(charterFrame, Label.VOCALS_EXIST,
-					Label.VOCALS_EXIST_REPLACE_QUESTION);
-
-			if (answer != ConfirmAnswer.YES) {
-				return;
-			}
-		}
-
-		modeManager.setMode(EditMode.VOCALS);
-		undoSystem.addUndo();
 		chartData.addVocals(new VocalPath());
+		modeManager.setVocalPath(chartData.songChart.vocalPaths.size() - 1);
 		new FileImporter().importLRCFile(RW.read(file));
-		arrangementFixer.fixLengths(chartData.currentVocals().vocals);
+		arrangementFixer.fixLengths(chartData.vocals().vocals);
 
 		ComponentUtils.showPopup(charterFrame, Label.LRC_IMPORTED_SUCCESSFULLY);
 	}

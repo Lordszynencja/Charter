@@ -10,6 +10,7 @@ import log.charter.data.song.Arrangement;
 import log.charter.data.song.Beat;
 import log.charter.gui.components.tabs.TextTab;
 import log.charter.services.data.ChartTimeHandler;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class TempoMapUndoState extends UndoState {
 	private final List<GuitarUndoState> guitarUndoStates;
@@ -42,11 +43,11 @@ public class TempoMapUndoState extends UndoState {
 
 	@Override
 	public TempoMapUndoState undo(final ChartData chartData, final ChartTimeHandler chartTimeHandler,
-			final TextTab textTab) {
+			final TextTab textTab, final EditPlace editPlace) {
 		final List<GuitarUndoState> guitarRedoStates = map(guitarUndoStates,
-				state -> state.undo(chartData, chartTimeHandler, textTab));
+				state -> state.undo(chartData, chartTimeHandler, textTab, editPlace));
 		final List<VocalUndoState> vocalRedoStates = map(vocalUndoStates,
-				state -> state.undo(chartData, chartTimeHandler, textTab));
+				state -> state.undo(chartData, chartTimeHandler, textTab, editPlace));
 		final List<Beat> beatsRedo = map(chartData.beats(), Beat::new);
 		chartData.songChart.beatsMap.beats = beats;
 
