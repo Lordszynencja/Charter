@@ -74,9 +74,13 @@ public class CharterTabbedPane extends JTabbedPane implements ComponentListener 
 		return tabs.get(index).icon;
 	}
 
+	public Dimension getContentSize() {
+		return new Dimension(getWidth() - 25, getHeight() - 40);
+	}
+
 	@Override
 	public void componentResized(final ComponentEvent e) {
-		final Dimension newTabSize = new Dimension(getWidth() - 25, getHeight() - 40);
+		final Dimension newTabSize = getContentSize();
 
 		for (int i = 0; i < getTabCount(); i++) {
 			final Component component = getComponentAt(i);

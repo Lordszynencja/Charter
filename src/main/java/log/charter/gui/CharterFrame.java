@@ -3,18 +3,20 @@ package log.charter.gui;
 import static java.util.Arrays.asList;
 import static log.charter.data.config.SystemType.MAC;
 import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
+import static log.charter.gui.components.utils.ComponentUtils.setComponentBoundsWithValidateRepaint;
 
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.dnd.DropTarget;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import javax.swing.JFrame;
 
@@ -41,7 +43,6 @@ import log.charter.gui.components.tabs.selectionEditor.CurrentSelectionEditor;
 import log.charter.gui.components.tabs.selectionEditor.bends.BendEditorGraph;
 import log.charter.gui.components.tabs.selectionEditor.chords.ChordTemplatePreview;
 import log.charter.gui.components.toolbar.ChartToolbar;
-import log.charter.gui.components.utils.ComponentUtils;
 import log.charter.gui.lookAndFeel.CharterTheme;
 import log.charter.gui.menuHandlers.CharterMenuBar;
 import log.charter.io.Logger;
@@ -74,13 +75,15 @@ public class CharterFrame extends JFrame implements Initiable {
 	private PdfTab pdfTab;
 	private TextTab textTab;
 
+	private final Map<TabType, Tab> tabs = new HashMap<>();
+
 	private final Preview3DPanel preview3DPanel = SystemType.not(MAC) ? new Preview3DPanel() : null;
 
 	private CharterMenuBar charterMenuBar;
 	private ChartToolbar chartToolbar;
 	private ChartPanel chartPanel;
 	private ChartMap chartMap;
-	private CharterTabbedPane tabs;
+	private CharterTabbedPane charterTabbedPane;
 
 	private final Map<TabType, Integer> tabPositions = new HashMap<>();
 
@@ -126,7 +129,7 @@ public class CharterFrame extends JFrame implements Initiable {
 			case PREVIEW_3D -> new Tab(Label.TAB_3D_PREVIEW, preview3DPanel);
 			case QUICK_EDIT -> new Tab(Label.TAB_QUICK_EDIT, new CharterScrollPane(currentSelectionEditor));
 			case PDF -> new Tab(Label.TAB_PDF, pdfTab);
-			case SECOND_VIEW -> new Tab(Label.SECOND_VIEW, prepareSecondChartPanel());
+			case SECOND_VIEW -> new Tab(Label.SECOND_VIEW, new CharterScrollPane(prepareSecondChartPanel()));
 			case TEXT -> new Tab(Label.TAB_TEXT, textTab);
 			default -> throw new IllegalArgumentException("Unknown tab to make: " + type.name());
 		};
@@ -146,8 +149,13 @@ public class CharterFrame extends JFrame implements Initiable {
 		final Tab errorsParentTab = new Tab(Label.TAB_ERRORS, errorsTab);
 
 		final List<TabType> tabsOrder = getTabsOrder();
-		tabs = new CharterTabbedPane(
-				tabsOrder.stream().map(makeTabGenerator(errorsParentTab)).collect(Collectors.toList()));
+		final List<Tab> tabsList = new ArrayList<>(tabsOrder.size());
+		for (final TabType tabType : getTabsOrder()) {
+			final Tab tab = makeTabGenerator(errorsParentTab).apply(tabType);
+			tabs.put(tabType, tab);
+			tabsList.add(tab);
+		}
+		charterTabbedPane = new CharterTabbedPane(tabsList);
 		for (int i = 0; i < tabsOrder.size(); i++) {
 			tabPositions.put(tabsOrder.get(i), i);
 		}
@@ -156,7 +164,7 @@ public class CharterFrame extends JFrame implements Initiable {
 		add(chartToolbar);
 		add(chartPanel);
 		add(chartMap);
-		add(tabs);
+		add(charterTabbedPane);
 
 		addComponentListener(new CharterFrameComponentListener(this));
 		addKeyListener(keyboardHandler);
@@ -187,7 +195,7 @@ public class CharterFrame extends JFrame implements Initiable {
 		errorsTab.recalculateSizes();
 		textTab.recalculateSizes();
 		helpTab.recalculateSizes();
-		tabs.recalculateSizes();
+		charterTabbedPane.recalculateSizes();
 		chartMap.redraw();
 
 		final Insets insets = getInsets();
@@ -200,15 +208,24 @@ public class CharterFrame extends JFrame implements Initiable {
 				new Pair<>(chartToolbar, chartToolbar.getHeight()), //
 				new Pair<>(chartPanel, constants.editAreaHeight), //
 				new Pair<>(chartMap, constants.chartMapHeight), //
-				new Pair<>(tabs,
+				new Pair<>(charterTabbedPane,
 						height - chartToolbar.getHeight() - constants.editAreaHeight - constants.chartMapHeight));
 
 		int y = 0;
 		for (final Pair<Component, Integer> componentHeight : componentHeights) {
-			ComponentUtils.setComponentBoundsWithValidateRepaint(componentHeight.a, 0, y, width, componentHeight.b);
+			setComponentBoundsWithValidateRepaint(componentHeight.a, 0, y, width, componentHeight.b);
 			y += componentHeight.b;
 		}
 
+		ChartPanel.additionalPanels.forEach(additionalPanel -> {
+			final DrawerConstants additionalPanelConstants = constants(chartData, additionalPanel.editPlace());
+			final Dimension size = new Dimension(0, additionalPanelConstants.editAreaHeight);
+
+			additionalPanel.setSize(size);
+			additionalPanel.setMinimumSize(size);
+			additionalPanel.setMaximumSize(size);
+			additionalPanel.setPreferredSize(size);
+		});
 	}
 
 	public void resize() {
@@ -240,7 +257,7 @@ public class CharterFrame extends JFrame implements Initiable {
 			return;
 		}
 
-		tabs.setSelectedIndex(position);
+		charterTabbedPane.setSelectedIndex(position);
 	}
 
 	@Override
@@ -256,7 +273,7 @@ public class CharterFrame extends JFrame implements Initiable {
 	}
 
 	public void repaintPreviewIfVisible() {
-		if (tabs.getSelectedComponent() == preview3DPanel) {
+		if (charterTabbedPane.getSelectedComponent() == preview3DPanel) {
 			preview3DPanel.repaint();
 		}
 	}

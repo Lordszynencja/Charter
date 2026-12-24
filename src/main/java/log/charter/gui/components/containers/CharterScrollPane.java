@@ -15,6 +15,8 @@ public class CharterScrollPane extends JScrollPane {
 		getVerticalScrollBar().setUI(new CharterScrollBarUI());
 		getHorizontalScrollBar().setUI(new CharterScrollBarUI());
 
+		setBorder(null);
+
 		setVerticalScrollbarSpeed(5);
 	}
 

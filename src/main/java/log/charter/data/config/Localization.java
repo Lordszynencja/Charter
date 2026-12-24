@@ -241,6 +241,7 @@ public class Localization {
 		MIDI_SOUND_DELAY("Midi sound delay (ms)"), //
 		MINIMAL_NOTE_LENGTH("Minimal note length"), //
 		MINIMAL_NOTE_SPACE("Minimal space between notes"), //
+		MISSING_ARRANGEMENT_FILE("Missing arrangement file %s"), //
 		MOVE_FRET_DOWN("Move notes one fret down"), //
 		MOVE_FRET_DOWN_OCTAVE("Move notes twelve frets down"), //
 		MOVE_FRET_UP("Move notes one fret up"), //
@@ -321,6 +322,7 @@ public class Localization {
 		PREVIOUS_ITEM_WITH_SELECT_CTRL("Previous item with add select"), //
 		PREVIOUS_ITEM_WITH_SELECT_CTRL_SHIFT("Previous item with group add select"), //
 		PREVIOUS_ITEM_WITH_SELECT_SHIFT("Previous item with group select"), //
+		PROJECT_FILE_READING_ERROR("Error when reading the project file %s: %s"), //
 		PULL_OFF_ON_HIGHER_EQUAL_FRET("Pull off on a higher or equal fret"), //
 		PULL_OFF_WITHOUT_NOTE_BEFORE("Pull off without note before"), //
 		QUALITY_HIGH("High"), //
@@ -725,7 +727,6 @@ public class Localization {
 		LOADING_PROJECT_FILE("Loading project file"), //
 		LOADING_STEM("Loading stem"), //
 		MIDI_FILE("Midi file (.mid)"), //
-		MISSING_ARRANGEMENT_FILE("Missing arrangement file %s"), //
 		MUSIC_FILE_COULDNT_BE_LOADED("Music file couldn't be loaded, reason: %s"), //
 		MUSIC_DATA_NOT_FOUND(
 				"Music file not found in song folder, something went wrong with copying or the file is invalid, reason: %s"), //
