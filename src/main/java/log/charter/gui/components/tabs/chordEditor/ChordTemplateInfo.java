@@ -183,8 +183,8 @@ public class ChordTemplateInfo extends JComponent implements MouseListener {
 	public void paint(final Graphics g) {
 		paintBackground(g);
 
-		final ChordTemplate chordTemplate = chartData.currentChordTemplates().get(chordTemplateId);
-		final int strings = chartData.currentStrings();
+		final ChordTemplate chordTemplate = chartData.chordTemplates().get(chordTemplateId);
+		final int strings = chartData.strings();
 
 		drawChordShapeImage(g, chordTemplate, strings);
 		drawDescription((Graphics2D) g, chordTemplate, strings);

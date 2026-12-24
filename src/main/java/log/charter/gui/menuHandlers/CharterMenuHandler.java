@@ -73,7 +73,7 @@ abstract class CharterMenuHandler {
 	protected JMenuItem createItem(final Action action, final Label label) {
 		final Shortcut shortcut = ShortcutConfig.shortcuts.get(action);
 		final String shortcutName = shortcut == null ? null : shortcut.name("-");
-		final JMenuItem item = new SpecialMenuItem(label, shortcutName, () -> actionHandler.fireAction(action));
+		final JMenuItem item = new SpecialMenuItem(label, shortcutName, () -> actionHandler.fireAction(null, action));
 		setDefaultGraphicalValues(item);
 
 		return item;

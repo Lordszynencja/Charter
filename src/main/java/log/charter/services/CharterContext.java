@@ -18,7 +18,10 @@ import log.charter.data.config.SystemType;
 import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
+import log.charter.gui.chartPanelDrawers.ArrangementDrawer;
+import log.charter.gui.chartPanelDrawers.common.BackgroundDrawer;
 import log.charter.gui.chartPanelDrawers.common.BeatsDrawer;
+import log.charter.gui.chartPanelDrawers.common.MarkerDrawer;
 import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils;
 import log.charter.gui.components.simple.ChartMap;
@@ -75,8 +78,6 @@ import log.charter.services.data.validation.ChartValidator;
 import log.charter.services.editModes.ModeManager;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler;
-import log.charter.services.mouseAndKeyboard.MouseHandler;
 import log.charter.services.utils.AudioFramer;
 import log.charter.services.utils.Framer;
 import log.charter.services.utils.UpdateChecker;
@@ -90,8 +91,10 @@ public class CharterContext {
 	}
 
 	private final ActionHandler actionHandler = new ActionHandler();
+	private final ArrangementDrawer arrangementDrawer = new ArrangementDrawer();
 	private final ArrangementFixer arrangementFixer = new ArrangementFixer();
 	private final AudioHandler audioHandler = new AudioHandler();
+	private final BackgroundDrawer backgroundDrawer = new BackgroundDrawer();
 	private final BeatsService beatsService = new BeatsService();
 	private final BPMDoubler bpmDoubler = new BPMDoubler();
 	private final BPMHalver bpmHalver = new BPMHalver();
@@ -116,12 +119,11 @@ public class CharterContext {
 	private final HighlightManager highlightManager = new HighlightManager();
 	private final KeyboardHandler keyboardHandler = new KeyboardHandler();
 	private final LRCImporter lrcImporter = new LRCImporter();
+	private final MarkerDrawer markerDrawer = new MarkerDrawer();
 	private final MetronomeHandler metronomeHandler = new MetronomeHandler();
 	private final MidiChartNotePlayer midiChartNotePlayer = new MidiChartNotePlayer();
 	private final MidiImporter midiImporter = new MidiImporter();
 	private final ModeManager modeManager = new ModeManager();
-	private final MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler = new MouseButtonPressReleaseHandler();
-	private final MouseHandler mouseHandler = new MouseHandler();
 	private final NewEmptyProjectCreator newEmptyProjectCreator = new NewEmptyProjectCreator();
 	private final NewProjectFromGP7Creator newProjectFromGP7Creator = new NewProjectFromGP7Creator();
 	private final NewProjectFromRSXMLCreator newProjectFromRSXMLCreator = new NewProjectFromRSXMLCreator();
@@ -147,7 +149,7 @@ public class CharterContext {
 	private final CharterFrame charterFrame = new CharterFrame();
 	private final CharterMenuBar charterMenuBar = new CharterMenuBar();
 	private final ChartToolbar chartToolbar = new ChartToolbar();
-	private final ChartPanel chartPanel = new ChartPanel();
+	private final ChartPanel chartPanel = new ChartPanel(true);
 	private final ChartMap chartMap = new ChartMap();
 	private final ChordTemplatesEditorTab chordTemplatesEditorTab = new ChordTemplatesEditorTab();
 	private final CurrentSelectionEditor currentSelectionEditor = new CurrentSelectionEditor();

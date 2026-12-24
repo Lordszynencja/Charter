@@ -7,6 +7,7 @@ import log.charter.data.song.BeatsMap.ImmutableBeatsMap;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.toolbar.IChartToolbar;
 import log.charter.gui.panes.songEdits.TempoBeatPane;
@@ -14,8 +15,9 @@ import log.charter.io.Logger;
 import log.charter.services.ActionHandler.TypingPart;
 import log.charter.services.CharterContext.Initiable;
 import log.charter.services.data.ChartTimeHandler;
+import log.charter.services.editModes.EditMode.EditPlace;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
 
 public class TempoMapModeHandler implements Initiable, ModeHandler {
 	private static final int typingPartTimeout = 2000;
@@ -64,17 +66,17 @@ public class TempoMapModeHandler implements Initiable, ModeHandler {
 	}
 
 	@Override
-	public void rightClick(final MouseButtonPressReleaseData clickData) {
+	public void rightClick(final ChartPanel chartPanel, final MouseButtonPressReleaseData clickData) {
 		if (clickData.isXDrag() || clickData.pressHighlight.beat == null) {
 			return;
 		}
 
-		new TempoBeatPane(chartData, charterFrame, undoSystem, chartTimeHandler.maxTime(),
+		new TempoBeatPane(chartData, charterFrame, undoSystem, chartPanel.editPlace(), chartTimeHandler.maxTime(),
 				clickData.pressHighlight.beat);
 	}
 
 	@Override
-	public void changeLength(final int change) {
+	public void changeLength(final EditPlace editPlace, final int change) {
 	}
 
 	private void updateTypingTimer() {
@@ -83,7 +85,7 @@ public class TempoMapModeHandler implements Initiable, ModeHandler {
 	}
 
 	@Override
-	public void handleNumber(final int number) {
+	public void handleNumber(final ChartPanel chartPanel, final int number) {
 		synchronized (this) {
 			if (nanoTime() / 1_000_000 <= typingTimer) {
 				if (lastNumber * 10 + number <= 32) {
@@ -99,12 +101,12 @@ public class TempoMapModeHandler implements Initiable, ModeHandler {
 			updateTypingTimer();
 		}
 
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (!highlight.existingPosition || highlight.type != PositionType.BEAT) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final int beatId = highlight.id;
 		final ImmutableBeatsMap beats = chartData.beats();

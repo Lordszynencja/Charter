@@ -43,12 +43,13 @@ public class Preview3DSectionDrawer {
 	}
 
 	private EventPoint findCurrentPhrase(final IConstantFractionalPosition timeAsFraction) {
-		final List<EventPoint> phrases = chartData.currentArrangement().getFilteredEventPoints(EventPoint::hasPhrase);
+		final List<EventPoint> phrases = chartData.arrangement()
+				.getFilteredEventPoints(EventPoint::hasPhrase);
 		return CollectionUtils.lastBeforeEqual(phrases, timeAsFraction).find();
 	}
 
 	private EventPoint findCurrentSection(final IConstantFractionalPosition timeAsFraction) {
-		final List<EventPoint> sections = chartData.currentArrangement()
+		final List<EventPoint> sections = chartData.arrangement()
 				.getFilteredEventPoints(ep -> ep.section != null);
 		return CollectionUtils.lastBeforeEqual(sections, timeAsFraction).find();
 	}

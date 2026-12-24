@@ -11,12 +11,9 @@ import log.charter.data.song.position.FractionalPosition;
 import log.charter.data.song.vocals.Vocal;
 import log.charter.data.song.vocals.Vocal.VocalFlag;
 import log.charter.data.song.vocals.VocalPath;
-import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.utils.ComponentUtils;
-import log.charter.gui.components.utils.ComponentUtils.ConfirmAnswer;
 import log.charter.services.data.fixers.ArrangementFixer;
-import log.charter.services.editModes.EditMode;
 import log.charter.services.editModes.ModeManager;
 import log.charter.util.RW;
 
@@ -165,7 +162,7 @@ public class USCTxtImporter {
 			final String text = tokens[4];
 			textAdder.accept(text);
 
-			chartData.currentVocals().vocals.add(currentVocal);
+			chartData.vocals().vocals.add(currentVocal);
 
 			lastVocal = currentVocal;
 		}
@@ -216,25 +213,13 @@ public class USCTxtImporter {
 	private ChartData chartData;
 	private CharterFrame charterFrame;
 	private ModeManager modeManager;
-	private UndoSystem undoSystem;
 
 	public void importUSCFile(final File file) {
-		if (!chartData.currentVocals().vocals.isEmpty()) {
-			final ConfirmAnswer answer = ComponentUtils.askYesNo(charterFrame, Label.VOCALS_EXIST,
-					Label.VOCALS_EXIST_REPLACE_QUESTION);
-
-			if (answer != ConfirmAnswer.YES) {
-				return;
-			}
-
-		}
-
-		modeManager.setMode(EditMode.VOCALS);
-		undoSystem.addUndo();
 		chartData.addVocals(new VocalPath());
+		modeManager.setVocalPath(chartData.songChart.vocalPaths.size() - 1);
 
 		new FileImporter().importUSCFile(RW.read(file));
-		arrangementFixer.fixLengths(chartData.currentVocals().vocals);
+		arrangementFixer.fixLengths(chartData.vocals().vocals);
 
 		ComponentUtils.showPopup(charterFrame, Label.USC_IMPORTED_SUCCESSFULLY);
 	}

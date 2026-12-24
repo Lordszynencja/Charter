@@ -3,7 +3,6 @@ package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 import static java.lang.Math.round;
 import static log.charter.data.config.ChartPanelColors.getStringBasedColor;
 import static log.charter.data.config.GraphicalConfig.noteHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.tailHeight;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.CenteredTextWithBackgroundAndBorder.getExpectedSize;
 
 import java.awt.Color;
@@ -13,6 +12,7 @@ import java.math.RoundingMode;
 
 import log.charter.data.config.ChartPanelColors.StringColorLabelType;
 import log.charter.data.config.values.InstrumentConfig;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData.EditorBendValueDrawingData;
 import log.charter.gui.chartPanelDrawers.drawableShapes.CenteredTextWithBackground;
@@ -24,15 +24,7 @@ import log.charter.util.Utils;
 import log.charter.util.data.Position2D;
 
 public class ModernThemeBends {
-	private static Font bendValueFont;
-
-	static {
-		reloadGraphics();
-	}
-
-	public static void reloadGraphics() {
-		bendValueFont = new Font(Font.DIALOG, Font.PLAIN, Math.max(10, noteHeight / 4));
-	}
+	private final Font bendValueFont = new Font(Font.DIALOG, Font.PLAIN, Math.max(10, noteHeight / 4));
 
 	private static String formatBendValue(final BigDecimal bendValue) {
 		if (bendValue == null) {
@@ -42,7 +34,15 @@ public class ModernThemeBends {
 		return Utils.formatBendValue((int) round(bendValue.doubleValue() * 2));
 	}
 
-	private static int getBendLineY(final int y, BigDecimal bendValue) {
+	private final DrawerConstants constants;
+	private final HighwayDrawData data;
+
+	public ModernThemeBends(final DrawerConstants constants, final HighwayDrawData highwayDrawerData) {
+		this.constants = constants;
+		data = highwayDrawerData;
+	}
+
+	private int getBendLineY(final int y, BigDecimal bendValue) {
 		if (bendValue == null) {
 			bendValue = BigDecimal.ZERO;
 		}
@@ -50,15 +50,9 @@ public class ModernThemeBends {
 			bendValue = new BigDecimal(InstrumentConfig.maxBendValue);
 		}
 
-		final int bendOffset = bendValue.multiply(new BigDecimal(tailHeight * 2 / 3))
+		final int bendOffset = bendValue.multiply(new BigDecimal(constants.tailHeight * 2 / 3))
 				.divide(new BigDecimal(InstrumentConfig.maxBendValue), RoundingMode.HALF_UP).intValue();
-		return y + tailHeight / 3 - bendOffset;
-	}
-
-	private final HighwayDrawData data;
-
-	public ModernThemeBends(final HighwayDrawData highwayDrawerData) {
-		data = highwayDrawerData;
+		return y + constants.tailHeight / 3 - bendOffset;
 	}
 
 	private void addBendValueIcon(final EditorNoteDrawingData note, final int x, final int y,
@@ -69,7 +63,7 @@ public class ModernThemeBends {
 
 		Position2D iconPosition;
 		if (x > note.x + minBendXAfterHead) {
-			iconPosition = new Position2D(x, y - tailHeight / 2);
+			iconPosition = new Position2D(x, y - constants.tailHeight / 2);
 		} else {
 			final int bendY = y - noteHeight / 2 - expectedIconSize.height / 2;
 			iconPosition = new Position2D(x, bendY);

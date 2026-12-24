@@ -237,15 +237,13 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 
 	public void addChordNameSuggestionButton(final int x, final int row) {
 		chordNameAdviceButton = new ChordNameAdviceButton(Label.CHORD_NAME_ADVICE, parent,
-				() -> chartData.currentArrangement().tuning, () -> chordTemplateSupplier.get().frets,
-				this::onChordNameSelect);
+				() -> chartData.arrangement().tuning, () -> chordTemplateSupplier.get().frets, this::onChordNameSelect);
 		parent.addWithSettingSize(chordNameAdviceButton, x, parent.sizes.getY(row), 150, 20);
 	}
 
 	public void addChordNameSuggestionButton() {
 		chordNameAdviceButton = new ChordNameAdviceButton(Label.CHORD_NAME_ADVICE, parent,
-				() -> chartData.currentArrangement().tuning, () -> chordTemplateSupplier.get().frets,
-				this::onChordNameSelect);
+				() -> chartData.arrangement().tuning, () -> chordTemplateSupplier.get().frets, this::onChordNameSelect);
 		parent.add(chordNameAdviceButton);
 	}
 
@@ -259,10 +257,10 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 
 	private String formatChordTemplateName(final ChordTemplate template) {
 		final String id = ("%" + max(1, chordIdWidth) + "d")
-				.formatted(chartData.currentArrangement().chordTemplates.indexOf(template));
+				.formatted(chartData.arrangement().chordTemplates.indexOf(template));
 		final String name = ("%-" + max(1, chordNameWidth) + "s").formatted(template.name());
-		final String frets = template.getTemplateFrets(chartData.currentStrings(), chordFretsWidth);
-		final String fingers = template.getTemplateFingers(chartData.currentStrings());
+		final String frets = template.getTemplateFrets(chartData.strings(), chordFretsWidth);
+		final String fingers = template.getTemplateFingers(chartData.strings());
 		final String format = "[%s] %s (%s) {%s}";
 
 		return format.formatted(id, name, frets, fingers);
@@ -275,7 +273,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 		chordNameInput = new AutocompleteInput<>(parent, 130, "", this::getPossibleChords,
 				this::formatChordTemplateName, this::onChordTemplateChange);
 		chordNameInput.setLabelGenerator(value -> {
-			final ChordSuggestion component = new ChordSuggestion(chartData.currentStrings(), value.text, value.value);
+			final ChordSuggestion component = new ChordSuggestion(chartData.strings(), value.text, value.value);
 			return new LabelComponent(component, component::onFocus, component::onLoseFocus);
 		});
 		chordNameInput.getDocument().addDocumentListener(new DocumentListener() {
@@ -314,7 +312,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 		chordNameInput = new AutocompleteInput<>(parent, 130, "", this::getPossibleChords,
 				this::formatChordTemplateName, this::onChordTemplateChange);
 		chordNameInput.setLabelGenerator(value -> {
-			final ChordSuggestion component = new ChordSuggestion(chartData.currentStrings(), value.text, value.value);
+			final ChordSuggestion component = new ChordSuggestion(chartData.strings(), value.text, value.value);
 			return new LabelComponent(component, component::onFocus, component::onLoseFocus);
 		});
 		chordNameInput.getDocument().addDocumentListener(new DocumentListener() {
@@ -347,22 +345,21 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 	}
 
 	private String templateSearchName(final ChordTemplate template) {
-		final int id = chartData.currentArrangement().chordTemplates.indexOf(template);
-		return id + " " + template.chordName.toLowerCase() + " "
-				+ template.getTemplateFrets(chartData.currentStrings());
+		final int id = chartData.arrangement().chordTemplates.indexOf(template);
+		return id + " " + template.chordName.toLowerCase() + " " + template.getTemplateFrets(chartData.strings());
 	}
 
 	private List<ChordTemplate> getPossibleChords(final String filter) {
 		final String filterLower = filter.toLowerCase();
 
-		return chartData.currentArrangement().chordTemplates.stream()//
+		return chartData.arrangement().chordTemplates.stream()//
 				.filter(chordTemplate -> !chordTemplate.equals(chordTemplateSupplier.get())//
 						&& templateSearchName(chordTemplate).contains(filterLower))//
 				.collect(Collectors.toCollection(ArrayList::new));
 	}
 
 	private void recalculateIdWidth() {
-		final List<ChordTemplate> chordTemplates = chartData.currentArrangement().chordTemplates;
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 		chordIdWidth = 1;
 		int sizing = 10;
 		while (sizing <= chordTemplates.size()) {
@@ -372,7 +369,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 	}
 
 	private void recalculateNameWidth() {
-		final List<ChordTemplate> chordTemplates = chartData.currentArrangement().chordTemplates;
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 		chordNameWidth = 0;
 		for (final ChordTemplate template : chordTemplates) {
 			chordNameWidth = max(chordNameWidth, template.name().length());
@@ -380,7 +377,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 	}
 
 	private void recalculateFretsWidth() {
-		final List<ChordTemplate> chordTemplates = chartData.currentArrangement().chordTemplates;
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 		chordFretsWidth = 0;
 		for (final ChordTemplate template : chordTemplates) {
 			for (final int fret : template.frets.values()) {
@@ -401,7 +398,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 		chordNameInput.removeLabels();
 		chordNameAdviceButton.removeLabels();
 
-		for (int i = 0; i < chartData.currentStrings(); i++) {
+		for (int i = 0; i < chartData.strings(); i++) {
 			final Integer fret = chordTemplate.frets.get(i);
 			final TextInputWithValidation input = fretInputs.get(i);
 			input.setTextWithoutEvent(fret == null ? "" : fret.toString());
@@ -594,7 +591,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 
 		final CurrentSelectionEditor currentSelectionEditor = (CurrentSelectionEditor) parent;
 
-		final int strings = chartData.currentStrings();
+		final int strings = chartData.strings();
 		final int x = chordTemplatePreview.getX() + chordTemplatePreview.getWidth() + inputSize / 2;
 		for (int string = 0; string < strings; string++) {
 			final int y = chordTemplatePreview.getY() + (1 + getStringPosition(string, strings)) * inputSize * 5 / 4;
@@ -609,11 +606,11 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 		fretsLabel.setVisible(true);
 		fingersLabel.setVisible(true);
 
-		for (int i = 0; i < chartData.currentArrangement().tuning.strings(); i++) {
+		for (int i = 0; i < chartData.arrangement().tuning.strings(); i++) {
 			fretInputs.get(i).setVisible(true);
 			fingerInputs.get(i).setVisible(true);
 		}
-		for (int i = chartData.currentArrangement().tuning.strings(); i < InstrumentConfig.maxStrings; i++) {
+		for (int i = chartData.arrangement().tuning.strings(); i < InstrumentConfig.maxStrings; i++) {
 			fretInputs.get(i).setVisible(false);
 			fingerInputs.get(i).setVisible(false);
 		}
@@ -666,7 +663,7 @@ public class ChordTemplateEditor implements ChordTemplateEditorInterface, MouseL
 	}
 
 	public void recalculateSizesWithReposition(final int x, final int y) {
-		final int strings = chartData.currentStrings();
+		final int strings = chartData.strings();
 
 		ComponentUtils.resize(chordNameAdviceButton, x + inputSize * 9 / 2, y, inputSize * 8);
 		ComponentUtils.resize(chordNameLabel, chordNameInput, x + inputSize / 2, y + inputSize * 5 / 4, inputSize * 4,

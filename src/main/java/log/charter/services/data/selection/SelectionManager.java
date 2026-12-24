@@ -1,6 +1,7 @@
 package log.charter.services.data.selection;
 
 import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
 import static log.charter.data.config.Config.selectNotesByTails;
 import static log.charter.util.CollectionUtils.closest;
 import static log.charter.util.ScalingUtils.xToPosition;
@@ -21,14 +22,15 @@ import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.song.vocals.Vocal;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.components.tabs.selectionEditor.CurrentSelectionEditor;
 import log.charter.services.CharterContext;
 import log.charter.services.CharterContext.Initiable;
 import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.editModes.EditMode;
-import log.charter.services.editModes.ModeManager;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
-import log.charter.services.mouseAndKeyboard.MouseHandler;
+import log.charter.services.editModes.EditMode.EditPlace;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseHandler;
 import log.charter.util.CollectionUtils;
 
 public class SelectionManager implements Initiable {
@@ -43,9 +45,9 @@ public class SelectionManager implements Initiable {
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
 	private CurrentSelectionEditor currentSelectionEditor;
-	private ModeManager modeManager;
-	private MouseHandler mouseHandler;
+	private ChartPanelMouseHandler mouseHandler;
 
+	private EditPlace selectPlace = new EditPlace();
 	private final Map<PositionType, SelectionList<?, ?, ?>> selectionLists = new HashMap<>();
 	private PositionType emptySelect = PositionType.NONE;
 
@@ -82,7 +84,7 @@ public class SelectionManager implements Initiable {
 		}
 	}
 
-	public List<PositionWithLink> generateLinks(final List<PositionWithIdAndType> positions) {
+	private List<PositionWithLink> generateLinks(final List<PositionWithIdAndType> positions) {
 		final List<PositionWithLink> newPositions = new ArrayList<>(positions.size());
 
 		final ImmutableBeatsMap beats = chartData.beats();
@@ -93,7 +95,7 @@ public class SelectionManager implements Initiable {
 		return newPositions;
 	}
 
-	public List<PositionWithLink> generateLinksWithLength(final List<PositionWithIdAndType> positions) {
+	private List<PositionWithLink> generateLinksWithLength(final List<PositionWithIdAndType> positions) {
 		final List<PositionWithLink> newPositions = new ArrayList<>(positions.size() * 2);
 
 		final ImmutableBeatsMap beats = chartData.beats();
@@ -138,9 +140,9 @@ public class SelectionManager implements Initiable {
 		return closest;
 	}
 
-	public PositionWithIdAndType findExistingPosition(final int x, final int y) {
-		final PositionType positionType = PositionType.fromY(y, modeManager.getMode());
-		final List<PositionWithIdAndType> positions = positionType.getPositionsWithIdsAndTypes(chartData);
+	public PositionWithIdAndType findExistingPosition(final EditPlace editPlace, final int x, final int y) {
+		final PositionType positionType = PositionType.fromY(chartData, editPlace, y);
+		final List<PositionWithIdAndType> positions = positionType.getPositionsWithIdsAndTypes(chartData, editPlace);
 
 		if (positionType == PositionType.VOCAL//
 				|| positionType == PositionType.HAND_SHAPE//
@@ -151,7 +153,8 @@ public class SelectionManager implements Initiable {
 		return findExisting(x, generateLinks(positions));
 	}
 
-	public void click(final MouseButtonPressReleaseData clickData, final boolean ctrl, final boolean shift) {
+	public void click(final EditPlace editPlace, final MouseButtonPressReleaseData clickData, final boolean ctrl,
+			final boolean shift) {
 		if (chartData.isEmpty) {
 			return;
 		}
@@ -173,6 +176,7 @@ public class SelectionManager implements Initiable {
 			return;
 		}
 
+		selectPlace = editPlace;
 		selectionList.addSelectablesWithModifiers(clickData.pressHighlight.id, ctrl, shift);
 		currentSelectionEditor.selectionChanged(true);
 	}
@@ -184,7 +188,12 @@ public class SelectionManager implements Initiable {
 	}
 
 	@SuppressWarnings("unchecked")
-	public <T extends IVirtualConstantPosition> ISelectionAccessor<T> accessor(final PositionType type) {
+	public <T extends IVirtualConstantPosition> ISelectionAccessor<T> accessor(final EditPlace editPlace,
+			final PositionType type) {
+		if (!editPlace.equals(selectPlace)) {
+			return new NoneSelectionAccessor<>();
+		}
+
 		final SelectionList<?, ?, ?> selectionList = selectionLists.get(type);
 		if (selectionList == null) {
 			return new NoneSelectionAccessor<>();
@@ -193,25 +202,57 @@ public class SelectionManager implements Initiable {
 		return (ISelectionAccessor<T>) selectionList.getAccessor();
 	}
 
-	public List<Integer> getSelectedIds(final PositionType type) {
-		return accessor(type).getSelectedIds(type);
+	public List<Integer> getSelectedIds(final EditPlace editPlace, final PositionType type) {
+		if (!editPlace.equals(selectPlace)) {
+			return emptyList();
+		}
+
+		return accessor(editPlace, type).getSelectedIds(type);
 	}
 
-	public <T extends IVirtualConstantPosition> List<Selection<T>> getSelected(final PositionType type) {
-		return this.<T>accessor(type).getSelected();
+	public <T extends IVirtualConstantPosition> List<Selection<T>> getSelected(final EditPlace editPlace,
+			final PositionType type) {
+		if (!editPlace.equals(selectPlace)) {
+			return emptyList();
+		}
+
+		return this.<T>accessor(editPlace, type).getSelected(editPlace);
 	}
 
-	public <T extends IVirtualConstantPosition> List<T> getSelectedElements(final PositionType type) {
-		return this.<T>accessor(type).getSelectedElements();
+	public <T extends IVirtualConstantPosition> List<Selection<T>> getSelectedWithTemporary(final ChartPanel chartPanel,
+			final PositionType type) {
+		if (!chartPanel.editPlace().equals(selectPlace)) {
+			return emptyList();
+		}
+
+		return this.<T>accessor(chartPanel.editPlace(), type).getSelectedWithTemporary(chartPanel);
 	}
 
-	public List<Selection<Vocal>> getSelectedVocals() {
-		return getSelected(PositionType.VOCAL);
+	public <T extends IVirtualConstantPosition> List<T> getSelectedElements(final EditPlace editPlace,
+			final PositionType type) {
+		return this.<T>accessor(editPlace, type).getSelectedElements(editPlace);
 	}
 
-	public PositionType selectedType() {
+	public <T extends IVirtualConstantPosition> List<T> getSelectedElementsWithTemporary(final ChartPanel chartPanel,
+			final PositionType type) {
+		return this.<T>accessor(chartPanel.editPlace(), type).getSelectedElementsWithTemporary(chartPanel);
+	}
+
+	public List<Selection<Vocal>> getSelectedVocals(final EditPlace editPlace) {
+		return getSelected(editPlace, PositionType.VOCAL);
+	}
+
+	public List<Selection<Vocal>> getSelectedVocalsWithTemporary(final ChartPanel chartPanel) {
+		return getSelectedWithTemporary(chartPanel, PositionType.VOCAL);
+	}
+
+	public PositionType selectedType(final EditPlace editPlace) {
+		if (!selectPlace.equals(editPlace)) {
+			return PositionType.NONE;
+		}
+
 		for (final SelectionList<?, ?, ?> selectionList : selectionLists.values()) {
-			if (selectionList.getAccessor().isSelected()) {
+			if (selectionList.getAccessor().isSelected(editPlace)) {
 				return selectionList.type;
 			}
 		}
@@ -219,15 +260,19 @@ public class SelectionManager implements Initiable {
 		return PositionType.NONE;
 	}
 
-	public PositionType selectedEmpty() {
-		return selectedType() == PositionType.NONE ? emptySelect : PositionType.NONE;
+	public PositionType selectedEmpty(final EditPlace editPlace) {
+		return selectedType(editPlace) == PositionType.NONE ? emptySelect : PositionType.NONE;
 	}
 
 	@SuppressWarnings("unchecked")
-	public <T extends IVirtualConstantPosition> ISelectionAccessor<T> selectedAccessor() {
+	public <T extends IVirtualConstantPosition> ISelectionAccessor<T> selectedAccessor(final EditPlace editPlace) {
+		if (!selectPlace.equals(editPlace)) {
+			return new NoneSelectionAccessor<T>();
+		}
+
 		for (final SelectionList<?, ?, ?> selectionList : selectionLists.values()) {
 			final ISelectionAccessor<T> accessor = (ISelectionAccessor<T>) selectionList.getAccessor();
-			if (accessor.isSelected()) {
+			if (accessor.isSelected(editPlace)) {
 				return accessor;
 			}
 		}
@@ -235,14 +280,14 @@ public class SelectionManager implements Initiable {
 		return new NoneSelectionAccessor<T>();
 	}
 
-	public void selectAll() {
-		PositionType positionTypeToSelect = selectedTypeWithEmpty();
+	public void selectAll(final EditPlace editPlace) {
+		PositionType positionTypeToSelect = selectedTypeWithEmpty(editPlace);
 		if (positionTypeToSelect == PositionType.NONE) {
-			positionTypeToSelect = switch (modeManager.getMode()) {
+			positionTypeToSelect = switch (editPlace.editMode) {
 				case VOCALS -> PositionType.VOCAL;
 				case SHOWLIGHTS -> PositionType.SHOWLIGHT;
 				case GUITAR -> {
-					PositionType positionType = selectedType();
+					PositionType positionType = selectedType(editPlace);
 					if (positionType != PositionType.NONE) {
 						yield positionType;
 					}
@@ -255,11 +300,17 @@ public class SelectionManager implements Initiable {
 		}
 
 		clear();
-		selectionLists.get(positionTypeToSelect).addAll();
+		selectPlace = editPlace;
+		selectionLists.get(positionTypeToSelect).addAll(editPlace);
 		currentSelectionEditor.selectionChanged(true);
 	}
 
-	public void addSelection(final PositionType type, final int id) {
+	public void addSelection(final EditPlace editPlace, final PositionType type, final int id) {
+		if (!editPlace.equals(selectPlace)) {
+			clear();
+			selectPlace = editPlace;
+		}
+
 		selectionLists.get(type).add(id);
 		currentSelectionEditor.selectionChanged(true);
 	}
@@ -270,8 +321,8 @@ public class SelectionManager implements Initiable {
 		currentSelectionEditor.selectionChanged(true);
 	}
 
-	public void addSoundSelection(final int id) {
-		addSelection(PositionType.GUITAR_NOTE, id);
+	public void addSoundSelection(final EditPlace editPlace, final int id) {
+		addSelection(editPlace, PositionType.GUITAR_NOTE, id);
 	}
 
 	public void addSoundSelection(final List<Integer> ids) {
@@ -279,70 +330,73 @@ public class SelectionManager implements Initiable {
 		currentSelectionEditor.selectionChanged(true);
 	}
 
-	public void setSelection(final PositionType type, final int id) {
+	public void setSelection(final EditPlace editPlace, final PositionType type, final int id) {
 		clearSelectionsExcept(PositionType.NONE);
-		addSelection(type, id);
+		addSelection(editPlace, type, id);
 	}
 
 	@SuppressWarnings("unchecked")
-	public <C extends IVirtualConstantPosition> void addSelectionForPositions(final PositionType type,
-			final Collection<C> positions) {
-		((SelectionList<C, ?, ?>) selectionLists.get(type)).addPositions(positions);
+	public <C extends IVirtualConstantPosition> void addSelectionForPositions(final EditPlace editPlace,
+			final PositionType type, final Collection<C> positions) {
+		selectPlace = editPlace;
+		((SelectionList<C, ?, ?>) selectionLists.get(type)).addPositions(editPlace, positions);
 		currentSelectionEditor.selectionChanged(type == PositionType.GUITAR_NOTE);
 	}
 
-	private PositionType selectedTypeWithEmpty() {
-		final PositionType currentlySelected = selectedType();
+	private PositionType selectedTypeWithEmpty(final EditPlace editPlace) {
+		final PositionType currentlySelected = selectedType(editPlace);
 		return currentlySelected == PositionType.NONE ? emptySelect : currentlySelected;
 	}
 
-	private void setEmptyType(final PositionType type) {
+	private void setEmptyType(final EditPlace editPlace, final PositionType type) {
 		clear();
 
-		final List<? extends IConstantFractionalPosition> positions = type.getPositions(chartData);
+		final List<? extends IConstantFractionalPosition> positions = type.getPositions(chartData, editPlace);
 		final Integer id = CollectionUtils.lastBeforeEqual(positions, chartTimeHandler.timeFractional()).findId();
 		if (id == null) {
+			selectPlace = editPlace;
 			emptySelect = type;
 			return;
 		}
 
 		final IConstantFractionalPosition position = positions.get(id);
 		if (position.equals(chartTimeHandler.timeFractional())) {
-			setSelection(type, id);
+			setSelection(editPlace, type, id);
 			return;
 		}
 		if (IConstantFractionalPositionWithEnd.class.isAssignableFrom(position.getClass())
 				&& ((IConstantFractionalPositionWithEnd) position).endPosition()
 						.compareTo(chartTimeHandler.timeFractional()) >= 0) {
-			setSelection(type, id);
+			setSelection(editPlace, type, id);
 			return;
 		}
 
+		selectPlace = editPlace;
 		emptySelect = type;
 	}
 
-	public void previousItemType() {
-		final List<PositionType> cycle = typeCycles.get(modeManager.getMode());
+	public void previousItemType(final EditPlace editPlace) {
+		final List<PositionType> cycle = typeCycles.get(editPlace.editMode);
 		if (cycle == null) {
 			return;
 		}
 
-		final PositionType currentlySelected = selectedTypeWithEmpty();
+		final PositionType currentlySelected = selectedTypeWithEmpty(editPlace);
 		int previousItemId = cycle.indexOf(currentlySelected) - 1;
 		if (previousItemId < 0) {
 			previousItemId = cycle.size() - 1;
 		}
-		setEmptyType(cycle.get(previousItemId));
+		setEmptyType(editPlace, cycle.get(previousItemId));
 	}
 
-	public void nextItemType() {
-		final List<PositionType> cycle = typeCycles.get(modeManager.getMode());
+	public void nextItemType(final EditPlace editPlace) {
+		final List<PositionType> cycle = typeCycles.get(editPlace.editMode);
 		if (cycle == null) {
 			return;
 		}
 
-		final PositionType currentlySelected = selectedTypeWithEmpty();
+		final PositionType currentlySelected = selectedTypeWithEmpty(editPlace);
 		final int nextItemId = (cycle.indexOf(currentlySelected) + 1) % cycle.size();
-		setEmptyType(cycle.get(nextItemId));
+		setEmptyType(editPlace, cycle.get(nextItemId));
 	}
 }

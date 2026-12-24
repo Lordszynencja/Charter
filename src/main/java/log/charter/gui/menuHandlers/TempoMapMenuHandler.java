@@ -98,7 +98,7 @@ class TempoMapMenuHandler extends CharterMenuHandler {
 	}
 
 	private void addBeatsAtTheStart() {
-		new AddBeatsAtTheStartPane(charterFrame, chartData, undoSystem);
+		new AddBeatsAtTheStartPane(chartData, charterFrame, undoSystem, chartData.defaultEditPlace());
 	}
 
 	private void addSilenceIAtTheEnd() {

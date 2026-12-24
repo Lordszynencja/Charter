@@ -36,6 +36,7 @@ import log.charter.services.data.fixers.ArrangementFixer;
 import log.charter.services.data.selection.ISelectionAccessor;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.collections.Pair;
 
 public class GuitarSoundsStatusesHandler {
@@ -68,17 +69,18 @@ public class GuitarSoundsStatusesHandler {
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
-	public <T> void singleToggleOnAllSelectedNotesWithBaseValue(final Function<ChordOrNote, T> baseValueGetter,
-			final BiConsumer<ChordOrNote, T> handler) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void singleToggleOnAllSelectedNotesWithBaseValue(final EditPlace editPlace,
+			final Function<ChordOrNote, T> baseValueGetter, final BiConsumer<ChordOrNote, T> handler) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 		final T baseValue = baseValueGetter.apply(selected.get(0).selectable);
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selected.forEach(selectedValue -> handler.accept(selectedValue.selectable, baseValue));
 
 		currentSelectionEditor.selectionChanged(false);
@@ -99,14 +101,15 @@ public class GuitarSoundsStatusesHandler {
 				.collect(Collectors.toList());
 	}
 
-	public <T> void cyclicalToggleNotes(final Map<T, T> cycleMap, final Function<CommonNote, T> getter,
-			final BiConsumer<CommonNote, T> setter, final T defaultValue) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void cyclicalToggleNotes(final EditPlace editPlace, final Map<T, T> cycleMap,
+			final Function<CommonNote, T> getter, final BiConsumer<CommonNote, T> setter, final T defaultValue) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 		final Set<Integer> editedStrings = currentSelectionEditor.getEditedStrings();
 		final T valueToSet = getNewValueNotes(cycleMap, selected.get(0).selectable, editedStrings, getter,
 				defaultValue);
@@ -116,19 +119,20 @@ public class GuitarSoundsStatusesHandler {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		notesToChange.forEach(n -> setter.accept(n, valueToSet));
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public <T> void independentCyclicalToggleNotes(final Map<T, T> cycleMap, final Function<CommonNote, T> getter,
-			final BiConsumer<CommonNote, T> setter) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void independentCyclicalToggleNotes(final EditPlace editPlace, final Map<T, T> cycleMap,
+			final Function<CommonNote, T> getter, final BiConsumer<CommonNote, T> setter) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 		final Set<Integer> editedStrings = currentSelectionEditor.getEditedStrings();
 
 		final List<? extends CommonNote> notesToChange = getNotesToChange(selected, editedStrings);
@@ -136,36 +140,38 @@ public class GuitarSoundsStatusesHandler {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		notesToChange.forEach(n -> setter.accept(n, cycleMap.get(getter.apply(n))));
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public <T> void cyclicalToggleSound(final Map<T, T> cycleMap, final Function<GuitarSound, T> getter,
-			final BiConsumer<GuitarSound, T> setter) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void cyclicalToggleSound(final EditPlace editPlace, final Map<T, T> cycleMap,
+			final Function<GuitarSound, T> getter, final BiConsumer<GuitarSound, T> setter) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 		final T valueToSet = cycleMap.get(getter.apply(selected.get(0).selectable.asGuitarSound()));
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selected.forEach(selectedValue -> setter.accept(selectedValue.selectable.asGuitarSound(), valueToSet));
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public <T> void independentCyclicalToggleSound(final Map<T, T> cycleMap, final Function<GuitarSound, T> getter,
-			final BiConsumer<GuitarSound, T> setter) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void independentCyclicalToggleSound(final EditPlace editPlace, final Map<T, T> cycleMap,
+			final Function<GuitarSound, T> getter, final BiConsumer<GuitarSound, T> setter) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selected.forEach(selectedValue -> {
 			final GuitarSound sound = selectedValue.selectable.asGuitarSound();
 			setter.accept(sound, cycleMap.get(getter.apply(sound)));
@@ -173,14 +179,15 @@ public class GuitarSoundsStatusesHandler {
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public <T> void cyclicalToggleChord(final Map<T, T> cycleMap, final Function<Chord, T> getter,
-			final BiConsumer<Chord, T> setter, final boolean independently) {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public <T> void cyclicalToggleChord(final EditPlace editPlace, final Map<T, T> cycleMap,
+			final Function<Chord, T> getter, final BiConsumer<Chord, T> setter, final boolean independently) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
 		final List<Chord> chords = selected.stream().filter(s -> s.selectable.isChord())//
 				.map(s -> s.selectable.chord())//
 				.collect(Collectors.toList());
@@ -188,121 +195,122 @@ public class GuitarSoundsStatusesHandler {
 			return;
 		}
 
+		undoSystem.addUndo(editPlace);
 		if (independently) {
-			undoSystem.addUndo();
 			chords.forEach(chord -> setter.accept(chord, cycleMap.get(getter.apply(chord))));
 			currentSelectionEditor.selectionChanged(false);
 		} else {
 			final T valueToSet = cycleMap.get(getter.apply(chords.get(0)));
-
-			undoSystem.addUndo();
 			chords.forEach(chord -> setter.accept(chord, valueToSet));
 			currentSelectionEditor.selectionChanged(false);
 		}
 	}
 
-	public void toggleAccent() {
-		cyclicalToggleSound(booleanCycleMap, sound -> sound.accent, (sound, accent) -> sound.accent = accent);
-	}
-
-	public void toggleAccentIndependently() {
-		independentCyclicalToggleSound(booleanCycleMap, sound -> sound.accent,
+	public void toggleAccent(final EditPlace editPlace) {
+		cyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.accent,
 				(sound, accent) -> sound.accent = accent);
 	}
 
-	public void toggleHarmonic() {
-		cyclicalToggleNotes(harmonicsCycleMap, CommonNote::harmonic, CommonNote::harmonic, Harmonic.NONE);
+	public void toggleAccentIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.accent,
+				(sound, accent) -> sound.accent = accent);
 	}
 
-	public void toggleHarmonicIndependently() {
-		independentCyclicalToggleNotes(harmonicsCycleMap, CommonNote::harmonic, CommonNote::harmonic);
+	public void toggleHarmonic(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, harmonicsCycleMap, CommonNote::harmonic, CommonNote::harmonic, Harmonic.NONE);
 	}
 
-	public void toggleHOPO() {
-		cyclicalToggleNotes(hoposCycleMap, CommonNote::hopo, CommonNote::hopo, HOPO.NONE);
+	public void toggleHarmonicIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, harmonicsCycleMap, CommonNote::harmonic, CommonNote::harmonic);
 	}
 
-	public void toggleHOPOIndependently() {
-		independentCyclicalToggleNotes(hoposCycleMap, CommonNote::hopo, CommonNote::hopo);
+	public void toggleHOPO(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, hoposCycleMap, CommonNote::hopo, CommonNote::hopo, HOPO.NONE);
 	}
 
-	public void toggleIgnore() {
-		cyclicalToggleSound(booleanCycleMap, sound -> sound.ignore, (sound, ignore) -> sound.ignore = ignore);
+	public void toggleHOPOIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, hoposCycleMap, CommonNote::hopo, CommonNote::hopo);
 	}
 
-	public void toggleIgnoreIndependently() {
-		independentCyclicalToggleSound(booleanCycleMap, sound -> sound.ignore,
+	public void toggleIgnore(final EditPlace editPlace) {
+		cyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.ignore,
 				(sound, ignore) -> sound.ignore = ignore);
 	}
 
-	public void toggleMute() {
-		cyclicalToggleNotes(mutesCycleMap, CommonNote::mute, CommonNote::mute, Mute.NONE);
+	public void toggleIgnoreIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.ignore,
+				(sound, ignore) -> sound.ignore = ignore);
 	}
 
-	public void toggleMuteIndependently() {
-		independentCyclicalToggleNotes(mutesCycleMap, CommonNote::mute, CommonNote::mute);
+	public void toggleMute(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, mutesCycleMap, CommonNote::mute, CommonNote::mute, Mute.NONE);
 	}
 
-	public void toggleOnlyBox(final boolean independently) {
-		cyclicalToggleChord(booleanCycleMap, chord -> chord.forceNoNotes,
+	public void toggleMuteIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, mutesCycleMap, CommonNote::mute, CommonNote::mute);
+	}
+
+	public void toggleOnlyBox(final EditPlace editPlace, final boolean independently) {
+		cyclicalToggleChord(editPlace, booleanCycleMap, chord -> chord.forceNoNotes,
 				(chord, forceNoNotes) -> chord.forceNoNotes = forceNoNotes, independently);
 	}
 
-	public void togglePassNotes() {
-		cyclicalToggleSound(booleanCycleMap, sound -> sound.passOtherNotes,
+	public void togglePassNotes(final EditPlace editPlace) {
+		cyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.passOtherNotes,
 				(sound, passOtherNotes) -> sound.passOtherNotes = passOtherNotes);
 	}
 
-	public void togglePassNotesIndependently() {
-		independentCyclicalToggleSound(booleanCycleMap, sound -> sound.passOtherNotes,
+	public void togglePassNotesIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleSound(editPlace, booleanCycleMap, sound -> sound.passOtherNotes,
 				(sound, passOtherNotes) -> sound.passOtherNotes = passOtherNotes);
 	}
 
-	public void toggleSlapPop() {
-		cyclicalToggleNotes(popSlapCycleMap, CommonNote::bassPicking, CommonNote::bassPicking,
+	public void toggleSlapPop(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, popSlapCycleMap, CommonNote::bassPicking, CommonNote::bassPicking,
 				BassPickingTechnique.NONE);
 	}
 
-	public void toggleSlapPopIndependently() {
-		independentCyclicalToggleNotes(popSlapCycleMap, CommonNote::bassPicking, CommonNote::bassPicking);
+	public void toggleSlapPopIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, popSlapCycleMap, CommonNote::bassPicking, CommonNote::bassPicking);
 	}
 
-	public void toggleSplit(final boolean independently) {
-		cyclicalToggleChord(booleanCycleMap, chord -> chord.splitIntoNotes,
+	public void toggleSplit(final EditPlace editPlace, final boolean independently) {
+		cyclicalToggleChord(editPlace, booleanCycleMap, chord -> chord.splitIntoNotes,
 				(chord, splitIntoNotes) -> chord.splitIntoNotes = splitIntoNotes, independently);
 	}
 
-	public void toggleTremolo() {
-		cyclicalToggleNotes(booleanCycleMap, CommonNote::tremolo, CommonNote::tremolo, false);
+	public void toggleTremolo(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::tremolo, CommonNote::tremolo, false);
 	}
 
-	public void toggleTremoloIndependently() {
-		independentCyclicalToggleNotes(booleanCycleMap, CommonNote::tremolo, CommonNote::tremolo);
+	public void toggleTremoloIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::tremolo, CommonNote::tremolo);
 	}
 
-	public void toggleVibrato() {
-		cyclicalToggleNotes(booleanCycleMap, CommonNote::vibrato, CommonNote::vibrato, false);
+	public void toggleVibrato(final EditPlace editPlace) {
+		cyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::vibrato, CommonNote::vibrato, false);
 	}
 
-	public void toggleVibratoIndependently() {
-		independentCyclicalToggleNotes(booleanCycleMap, CommonNote::vibrato, CommonNote::vibrato);
+	public void toggleVibratoIndependently(final EditPlace editPlace) {
+		independentCyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::vibrato, CommonNote::vibrato);
 	}
 
 	private void updateLinkedNotesFrets(final CommonNoteWithFret note, final Note nextNote) {
 		nextNote.fret = note.slideTo() == null ? note.fret() : note.slideTo();
 	}
 
-	private void updateLinkedNotesFrets(final CommonNoteWithFret note, final Chord nextChord) {
+	private void updateLinkedNotesFrets(final EditPlace editPlace, final CommonNoteWithFret note,
+			final Chord nextChord) {
 		final int fret = note.slideTo() == null ? note.fret() : note.slideTo();
 		final int string = note.string();
 		final ChordTemplate chordTemplate = new ChordTemplate(
-				chartData.currentChordTemplates().get(nextChord.templateId()));
+				chartData.chordTemplates(editPlace).get(nextChord.templateId()));
 		if (chordTemplate.frets.get(string) == fret) {
 			return;
 		}
 
 		chordTemplate.frets.put(string, fret);
-		nextChord.updateTemplate(chartData.currentArrangement().getChordTemplateIdWithSave(chordTemplate),
+		nextChord.updateTemplate(chartData.arrangement(editPlace).getChordTemplateIdWithSave(chordTemplate),
 				chordTemplate);
 		chordTemplatesEditorTab.refreshTemplates();
 	}
@@ -330,9 +338,9 @@ public class GuitarSoundsStatusesHandler {
 		}
 	}
 
-	private void updateLinkedNote(final List<ChordOrNote> sounds, final int id) {
+	private void updateLinkedNote(final EditPlace editPlace, final List<ChordOrNote> sounds, final int id) {
 		final ChordOrNote sound = sounds.get(id);
-		sound.notesWithFrets(chartData.currentChordTemplates()).forEach(n -> {
+		sound.notesWithFrets(chartData.chordTemplates(editPlace)).forEach(n -> {
 			if (n.slideTo() != null) {
 				n.unpitchedSlide(!n.linkNext());
 			}
@@ -354,10 +362,10 @@ public class GuitarSoundsStatusesHandler {
 				} else {
 					final Chord nextChord = nextSound.b.chord();
 					final ChordNote nextNote = nextChord.chordNotes.get(n.string());
-					updateLinkedNotesFrets(currentSound, nextChord);
+					updateLinkedNotesFrets(editPlace, currentSound, nextChord);
 					updateLinkedNotesBends(currentSound, nextNote);
 
-					final ChordTemplate chordTemplate = chartData.currentChordTemplates().get(nextChord.templateId());
+					final ChordTemplate chordTemplate = chartData.chordTemplates(editPlace).get(nextChord.templateId());
 					final int fret = chordTemplate.frets.get(n.string());
 					final Integer finger = chordTemplate.fingers.get(n.string());
 					currentSound = new CommonNoteWithFret(nextChord, n.string(), fret, finger);
@@ -380,7 +388,7 @@ public class GuitarSoundsStatusesHandler {
 				} else {
 					final Chord previousChord = previousSound.chord();
 					final ChordNote previousNote = previousChord.chordNotes.get(n.string());
-					final ChordTemplate chordTemplate = chartData.currentChordTemplates()
+					final ChordTemplate chordTemplate = chartData.chordTemplates(editPlace)
 							.get(previousChord.templateId());
 					if (chordTemplate.frets.get(n.string()) == n.fret()) {
 						previousNote.slideTo = null;
@@ -392,48 +400,50 @@ public class GuitarSoundsStatusesHandler {
 		});
 	}
 
-	public void updateLinkedNote(final int id) {
-		updateLinkedNote(chartData.currentSounds(), id);
+	public void updateLinkedNote(final EditPlace editPlace, final int id) {
+		updateLinkedNote(editPlace, chartData.sounds(editPlace), id);
 	}
 
-	public void updateLinkedNotes(final List<Integer> ids) {
+	public void updateLinkedNotes(final EditPlace editPlace, final List<Integer> ids) {
 		ids.sort(null);
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 
 		for (final int id : ids) {
-			updateLinkedNote(sounds, id);
+			updateLinkedNote(editPlace, sounds, id);
 		}
 	}
 
-	public void toggleLinkNext() {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public void toggleLinkNext(final EditPlace editPlace) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		cyclicalToggleNotes(booleanCycleMap, CommonNote::linkNext, CommonNote::linkNext, false);
+		cyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::linkNext, CommonNote::linkNext, false);
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
-		arrangementFixer.fixNoteLengths(chartData.currentArrangementLevel().sounds, selected.get(0).id,
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
+		arrangementFixer.fixNoteLengths(chartData.sounds(editPlace), selected.get(0).id,
 				selected.get(selected.size() - 1).id);
 
-		updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		updateLinkedNotes(editPlace, selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public void toggleLinkNextIndependently() {
-		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectedAccessor.isSelected()) {
+	public void toggleLinkNextIndependently(final EditPlace editPlace) {
+		final ISelectionAccessor<ChordOrNote> selectedAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectedAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		independentCyclicalToggleNotes(booleanCycleMap, CommonNote::linkNext, CommonNote::linkNext);
+		independentCyclicalToggleNotes(editPlace, booleanCycleMap, CommonNote::linkNext, CommonNote::linkNext);
 
-		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected();
-		arrangementFixer.fixNoteLengths(chartData.currentArrangementLevel().sounds, selected.get(0).id,
+		final List<Selection<ChordOrNote>> selected = selectedAccessor.getSelected(editPlace);
+		arrangementFixer.fixNoteLengths(chartData.sounds(editPlace), selected.get(0).id,
 				selected.get(selected.size() - 1).id);
-		updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		updateLinkedNotes(editPlace, selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 
 		currentSelectionEditor.selectionChanged(false);
 	}

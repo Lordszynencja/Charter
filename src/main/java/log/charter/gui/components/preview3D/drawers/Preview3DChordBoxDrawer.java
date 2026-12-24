@@ -209,7 +209,7 @@ public class Preview3DChordBoxDrawer {
 		final double x0 = getFretPosition(frets.min - 1);
 		final double x1 = getFretPosition(frets.max);
 		final double y0 = chartboardYPosition;
-		double y1 = getStringPosition(-1, chartData.currentStrings());
+		double y1 = getStringPosition(-1, chartData.strings());
 		final double z = max(0, getTimePosition(chordBox.position - drawData.time));
 
 		if (chordBox.onlyBox) {

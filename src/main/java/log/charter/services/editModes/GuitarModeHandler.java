@@ -2,7 +2,7 @@ package log.charter.services.editModes;
 
 import static java.lang.System.nanoTime;
 import static log.charter.data.ChordTemplateFingerSetter.setSuggestedFingers;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.yToString;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 import static log.charter.util.CollectionUtils.lastBefore;
 import static log.charter.util.CollectionUtils.lastBeforeEqual;
 import static log.charter.util.Utils.nvl;
@@ -25,7 +25,9 @@ import log.charter.data.song.position.fractional.IConstantFractionalPosition;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.gui.components.tabs.selectionEditor.CurrentSelectionEditor;
 import log.charter.gui.panes.songEdits.FHPPane;
@@ -42,8 +44,9 @@ import log.charter.services.data.GuitarSoundsStatusesHandler;
 import log.charter.services.data.fixers.ArrangementFixer;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
 import log.charter.services.mouseAndKeyboard.PositionWithStringOrNoteId;
 import log.charter.util.collections.Pair;
 
@@ -100,113 +103,113 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 		}
 	}
 
-	private void addOrUpdateEventPoint(final Insertable<EventPoint> insertable) {
+	private void addOrUpdateEventPoint(final EditPlace editPlace, final Insertable<EventPoint> insertable) {
 		selectionManager.clear();
 
 		if (insertable.item != null) {
-			new GuitarEventPointPane(chartData, charterFrame, undoSystem, insertable.item, () -> {});
+			new GuitarEventPointPane(chartData, charterFrame, undoSystem, editPlace, insertable.item, () -> {});
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		final EventPoint eventPoint = new EventPoint(insertable.position);
-		final List<EventPoint> eventPoints = chartData.currentEventPoints();
+		final List<EventPoint> eventPoints = chartData.eventPoints(editPlace);
 		final int id = insertable.itemId == null ? 0 : insertable.itemId + 1;
 		eventPoints.add(id, eventPoint);
 
-		new GuitarEventPointPane(chartData, charterFrame, undoSystem, eventPoint, () -> {
-			undoSystem.undo();
+		new GuitarEventPointPane(chartData, charterFrame, undoSystem, editPlace, eventPoint, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}
 
-	public void insertEventPoint() {
-		addOrUpdateEventPoint(chartItemsHandler.getItemForInsert(chartData.currentEventPoints()));
+	public void insertEventPoint(final EditPlace editPlace) {
+		addOrUpdateEventPoint(editPlace, chartItemsHandler.getItemForInsert(chartData.eventPoints(editPlace)));
 	}
 
-	private void rightClickEventPoint(final PositionWithIdAndType eventPointPosition) {
+	private void rightClickEventPoint(final EditPlace editPlace, final PositionWithIdAndType eventPointPosition) {
 		final FractionalPosition position = eventPointPosition.toFraction(chartData.beats()).position();
 		Integer itemId = eventPointPosition.id;
 		if (itemId == null) {
-			itemId = lastBeforeEqual(chartData.currentEventPoints(), position).findId();
+			itemId = lastBeforeEqual(chartData.eventPoints(editPlace), position).findId();
 		}
 		final EventPoint item = eventPointPosition.eventPoint;
 
-		addOrUpdateEventPoint(new Insertable<>(position, itemId, item));
+		addOrUpdateEventPoint(editPlace, new Insertable<>(position, itemId, item));
 	}
 
-	private void addOrUpdateToneChange(final Insertable<ToneChange> insertable) {
+	private void addOrUpdateToneChange(final EditPlace editPlace, final Insertable<ToneChange> insertable) {
 		selectionManager.clear();
 
 		if (insertable.item != null) {
-			new ToneChangePane(chartData, charterFrame, undoSystem, insertable.item, () -> {});
+			new ToneChangePane(chartData, charterFrame, undoSystem, editPlace, insertable.item, () -> {});
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		final ToneChange toneChange = new ToneChange(insertable.position);
-		final List<ToneChange> toneChanges = chartData.currentToneChanges();
+		final List<ToneChange> toneChanges = chartData.toneChanges(editPlace);
 		final int id = insertable.itemId == null ? 0 : insertable.itemId + 1;
 		toneChanges.add(id, toneChange);
 
-		new ToneChangePane(chartData, charterFrame, undoSystem, toneChange, () -> {
-			undoSystem.undo();
+		new ToneChangePane(chartData, charterFrame, undoSystem, editPlace, toneChange, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}
 
-	public void insertToneChange() {
-		addOrUpdateToneChange(chartItemsHandler.getItemForInsert(chartData.currentToneChanges()));
+	public void insertToneChange(final EditPlace editPlace) {
+		addOrUpdateToneChange(editPlace, chartItemsHandler.getItemForInsert(chartData.toneChanges(editPlace)));
 	}
 
-	private void rightClickToneChange(final PositionWithIdAndType toneChangePosition) {
+	private void rightClickToneChange(final EditPlace editPlace, final PositionWithIdAndType toneChangePosition) {
 		final FractionalPosition position = toneChangePosition.toFraction(chartData.beats()).position();
 		Integer itemId = toneChangePosition.id;
 		if (itemId == null) {
-			itemId = lastBeforeEqual(chartData.currentToneChanges(), position).findId();
+			itemId = lastBeforeEqual(chartData.toneChanges(editPlace), position).findId();
 		}
 		final ToneChange item = toneChangePosition.toneChange;
 
-		addOrUpdateToneChange(new Insertable<>(position, itemId, item));
+		addOrUpdateToneChange(editPlace, new Insertable<>(position, itemId, item));
 	}
 
-	private void addOrUpdateFHP(final Insertable<FHP> insertable) {
+	private void addOrUpdateFHP(final EditPlace editPlace, final Insertable<FHP> insertable) {
 		selectionManager.clear();
 
 		if (insertable.item != null) {
-			new FHPPane(chartData, charterFrame, undoSystem, insertable.item, () -> {});
+			new FHPPane(chartData, charterFrame, undoSystem, editPlace, insertable.item, () -> {});
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		final FHP fhp = new FHP(insertable.position);
-		final List<FHP> fhps = chartData.currentFHPs();
+		final List<FHP> fhps = chartData.fhps(editPlace);
 		final int id = insertable.itemId == null ? 0 : insertable.itemId + 1;
 		fhps.add(id, fhp);
 
-		new FHPPane(chartData, charterFrame, undoSystem, fhp, () -> {
-			undoSystem.undo();
+		new FHPPane(chartData, charterFrame, undoSystem, editPlace, fhp, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}
 
-	public void insertFHP() {
-		addOrUpdateFHP(chartItemsHandler.getItemForInsert(chartData.currentFHPs()));
+	public void insertFHP(final EditPlace editPlace) {
+		addOrUpdateFHP(editPlace, chartItemsHandler.getItemForInsert(chartData.fhps(editPlace)));
 	}
 
-	private void rightClickFHP(final PositionWithIdAndType fhpPosition) {
+	private void rightClickFHP(final EditPlace editPlace, final PositionWithIdAndType fhpPosition) {
 		final FractionalPosition position = fhpPosition.toFraction(chartData.beats()).position();
 		Integer itemId = fhpPosition.id;
 		if (itemId == null) {
-			itemId = lastBeforeEqual(chartData.currentFHPs(), position).findId();
+			itemId = lastBeforeEqual(chartData.fhps(editPlace), position).findId();
 		}
 		final FHP item = fhpPosition.fhp;
 
-		addOrUpdateFHP(new Insertable<>(position, itemId, item));
+		addOrUpdateFHP(editPlace, new Insertable<>(position, itemId, item));
 	}
 
-	private ChordOrNote addSound(final Note note) {
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+	private ChordOrNote addSound(final EditPlace editPlace, final Note note) {
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 		final ChordOrNote sound = ChordOrNote.from(note);
 		final Integer previousId = lastBefore(sounds, note).findId();
 		final int id = nvl(previousId, -1) + 1;
@@ -215,45 +218,45 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 		if (previousId != null) {
 			arrangementFixer.fixSoundLength(previousId, sounds);
 		}
-		selectionManager.addSoundSelection(id);
+		selectionManager.addSoundSelection(editPlace, id);
 
 		final Pair<Integer, ChordOrNote> previousSound = ChordOrNote.findPreviousSoundWithIdOnString(note.string,
-				id - 1, chartData.currentSounds());
+				id - 1, chartData.sounds(editPlace));
 		if (previousSound != null) {
-			guitarSoundsStatusesHandler.updateLinkedNote(previousSound.a);
+			guitarSoundsStatusesHandler.updateLinkedNote(editPlace, previousSound.a);
 		}
 
 		return sound;
 	}
 
-	private int toggleStringForSound(final FractionalPosition position, final int string, final Integer id,
-			final ChordOrNote chordOrNote) {
-		if (string < 0 || string >= chartData.currentStrings()) {
-			selectionManager.addSoundSelection(id);
+	private int toggleStringForSound(final EditPlace editPlace, final FractionalPosition position, final int string,
+			final Integer id, final ChordOrNote chordOrNote) {
+		if (string < 0 || string >= chartData.strings(editPlace)) {
+			selectionManager.addSoundSelection(editPlace, id);
 			return 0;
 		}
 
 		if (chordOrNote == null) {
-			addSound(new Note(position, string, 0));
+			addSound(editPlace, new Note(position, string, 0));
 			return 1;
 		}
 
 		if (chordOrNote.isNote() && chordOrNote.note().string == string) {
-			chartData.currentSounds().remove((int) id);
+			chartData.sounds(editPlace).remove((int) id);
 			final Pair<Integer, ChordOrNote> previousSound = ChordOrNote.findPreviousSoundWithIdOnString(string, id - 1,
-					chartData.currentSounds());
+					chartData.sounds(editPlace));
 			if (previousSound != null) {
-				arrangementFixer.fixNoteLengths(chartData.currentSounds(), previousSound.a, previousSound.a);
-				guitarSoundsStatusesHandler.updateLinkedNote(previousSound.a);
+				arrangementFixer.fixNoteLengths(chartData.sounds(editPlace), previousSound.a, previousSound.a);
+				guitarSoundsStatusesHandler.updateLinkedNote(editPlace, previousSound.a);
 			}
 
 			return -1;
 		}
 
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 
 		if (chordOrNote.isChord()) {
-			final List<ChordTemplate> chordTemplates = chartData.currentChordTemplates();
+			final List<ChordTemplate> chordTemplates = chartData.chordTemplates(editPlace);
 			final ChordTemplate chordTemplate = new ChordTemplate(chordTemplates.get(chordOrNote.chord().templateId()));
 			if (chordTemplate.frets.containsKey(string)) {
 				chordTemplate.frets.remove(string);
@@ -265,7 +268,7 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 
 			setSuggestedFingers(chordTemplate);
 
-			final int newTemplateId = chartData.currentArrangement().getChordTemplateIdWithSave(chordTemplate);
+			final int newTemplateId = chartData.arrangement(editPlace).getChordTemplateIdWithSave(chordTemplate);
 			chordOrNote.chord().updateTemplate(newTemplateId, chordTemplate);
 			if (chordTemplate.frets.size() == 1) {
 				sounds.set(id, chordOrNote.asNote(chordTemplates));
@@ -276,25 +279,26 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 			chordTemplate.frets.put(string, chordOrNote.note().fret);
 			setSuggestedFingers(chordTemplate);
 
-			final int chordId = chartData.currentArrangement().getChordTemplateIdWithSave(chordTemplate);
+			final int chordId = chartData.arrangement(editPlace).getChordTemplateIdWithSave(chordTemplate);
 			sounds.set(id, chordOrNote.asChord(chordId, chordTemplate));
 		}
 
-		selectionManager.addSoundSelection(id);
+		selectionManager.addSoundSelection(editPlace, id);
 		return 0;
 	}
 
-	private int toggleStringForHandShape(final int string, final Integer id, final HandShape handShape) {
-		if (string < 0 || string >= chartData.currentStrings()) {
-			selectionManager.addSelection(PositionType.HAND_SHAPE, id);
+	private int toggleStringForHandShape(final EditPlace editPlace, final int string, final Integer id,
+			final HandShape handShape) {
+		if (string < 0 || string >= chartData.strings(editPlace)) {
+			selectionManager.addSelection(editPlace, PositionType.HAND_SHAPE, id);
 			return 0;
 		}
 
-		final List<ChordTemplate> chordTemplates = chartData.currentChordTemplates();
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates(editPlace);
 		final ChordTemplate chordTemplate = new ChordTemplate(chordTemplates.get(handShape.templateId));
 
 		if (chordTemplate.frets.size() == 1 && chordTemplate.frets.containsKey(string)) {
-			chartData.currentHandShapes().remove((int) id);
+			chartData.handShapes(editPlace).remove((int) id);
 			return -1;
 		}
 
@@ -308,20 +312,22 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 
 		setSuggestedFingers(chordTemplate);
 
-		handShape.templateId = chartData.currentArrangement().getChordTemplateIdWithSave(chordTemplate);
+		handShape.templateId = chartData.arrangement(editPlace).getChordTemplateIdWithSave(chordTemplate);
 
-		selectionManager.addSelection(PositionType.HAND_SHAPE, id);
+		selectionManager.addSelection(editPlace, PositionType.HAND_SHAPE, id);
 		return 0;
 	}
 
-	private void toggleSingleNote(final MouseButtonPressReleaseData clickData) {
+	private void toggleSingleNote(final EditPlace editPlace, final MouseButtonPressReleaseData clickData) {
+		final DrawerConstants constants = constants(chartData, editPlace);
 		final FractionalPosition position = clickData.pressHighlight.toFraction(chartData.beats()).position();
-		final int string = yToString(clickData.pressPosition.y, chartData.currentStrings());
-		toggleStringForSound(position, string, clickData.pressHighlight.id, clickData.pressHighlight.chordOrNote);
+		final int string = constants.yToString(clickData.pressPosition.y, chartData.strings(editPlace));
+		toggleStringForSound(editPlace, position, string, clickData.pressHighlight.id,
+				clickData.pressHighlight.chordOrNote);
 	}
 
-	private void toggleMultipleNotes(final MouseButtonPressReleaseData clickData) {
-		final List<PositionWithStringOrNoteId> positions = highlightManager.getPositionsWithStrings(
+	private void toggleMultipleNotes(final ChartPanel chartPanel, final MouseButtonPressReleaseData clickData) {
+		final List<PositionWithStringOrNoteId> positions = highlightManager.getPositionsWithStrings(chartPanel,
 				clickData.pressHighlight.toPosition(chartData.beats()).position(), //
 				clickData.releaseHighlight.toPosition(chartData.beats()).position(), //
 				clickData.pressPosition.y, //
@@ -330,128 +336,133 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 		int noteIdChange = 0;
 		final ImmutableBeatsMap beats = chartData.beats();
 		for (final PositionWithStringOrNoteId position : positions) {
-			noteIdChange += toggleStringForSound(position.toFraction(beats).position(), position.string,
-					position.noteId == null ? null : (position.noteId + noteIdChange), position.sound);
+			noteIdChange += toggleStringForSound(chartPanel.editPlace(), position.toFraction(beats).position(),
+					position.string, position.noteId == null ? null : (position.noteId + noteIdChange), position.sound);
 		}
 	}
 
-	private void rightClickGuitarNote(final MouseButtonPressReleaseData clickData) {
+	private void rightClickGuitarNote(final ChartPanel chartPanel, final MouseButtonPressReleaseData clickData) {
 		selectionManager.clear();
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		if (!clickData.isXDrag()) {
-			toggleSingleNote(clickData);
+			toggleSingleNote(chartPanel.editPlace(), clickData);
 		} else {
-			toggleMultipleNotes(clickData);
+			toggleMultipleNotes(chartPanel, clickData);
 		}
 
 		chordTemplatesEditorTab.refreshTemplates();
 	}
 
-	private void toggleStringInSounds(final List<Selection<ChordOrNote>> soundSelections, final int string) {
+	private void toggleStringInSounds(final EditPlace editPlace, final List<Selection<ChordOrNote>> soundSelections,
+			final int string) {
 		selectionManager.clear();
 		int idDifference = 0;
 		for (final Selection<ChordOrNote> selection : soundSelections) {
-			idDifference += toggleStringForSound(selection.selectable.position(), string, selection.id + idDifference,
+			idDifference += toggleStringForSound(editPlace, selection.selectable.position(), string,
+					selection.id + idDifference, selection.selectable);
+		}
+	}
+
+	private void toggleStringInHandShapes(final EditPlace editPlace,
+			final List<Selection<HandShape>> handShapeSelections, final int string) {
+		selectionManager.clear();
+		int idDifference = 0;
+		for (final Selection<HandShape> selection : handShapeSelections) {
+			idDifference += toggleStringForHandShape(editPlace, string, selection.id + idDifference,
 					selection.selectable);
 		}
 	}
 
-	private void toggleStringInHandShapes(final List<Selection<HandShape>> handShapeSelections, final int string) {
+	private void toggleStringForInsertable(final EditPlace editPlace, final Insertable<ChordOrNote> insertable,
+			final int string) {
 		selectionManager.clear();
-		int idDifference = 0;
-		for (final Selection<HandShape> selection : handShapeSelections) {
-			idDifference += toggleStringForHandShape(string, selection.id + idDifference, selection.selectable);
-		}
+		toggleStringForSound(editPlace, insertable.position, string, insertable.itemId, insertable.item);
 	}
 
-	private void toggleStringForInsertable(final Insertable<ChordOrNote> insertable, final int string) {
-		selectionManager.clear();
-		toggleStringForSound(insertable.position, string, insertable.itemId, insertable.item);
-	}
-
-	public void toggleString(final int string) {
-		switch (selectionManager.selectedType()) {
+	public void toggleString(final EditPlace editPlace, final int string) {
+		switch (selectionManager.selectedType(editPlace)) {
 			case GUITAR_NOTE:
-				final List<Selection<ChordOrNote>> selectedSounds = selectionManager
-						.getSelected(PositionType.GUITAR_NOTE);
+				final List<Selection<ChordOrNote>> selectedSounds = selectionManager.getSelected(editPlace,
+						PositionType.GUITAR_NOTE);
 				if (selectedSounds.size() > 1) {
-					toggleStringInSounds(selectedSounds, string);
+					toggleStringInSounds(editPlace, selectedSounds, string);
 					return;
 				}
 				break;
 			case HAND_SHAPE:
-				toggleStringInHandShapes(selectionManager.getSelected(PositionType.HAND_SHAPE), string);
+				toggleStringInHandShapes(editPlace, selectionManager.getSelected(editPlace, PositionType.HAND_SHAPE),
+						string);
 				return;
 			default:
 				break;
 		}
 
-		toggleStringForInsertable(chartItemsHandler.getItemForInsert(chartData.currentSounds()), string);
+		toggleStringForInsertable(editPlace, chartItemsHandler.getItemForInsert(chartData.sounds(editPlace)), string);
 	}
 
-	public void insertHandShape() {
-		final Insertable<HandShape> insertable = chartItemsHandler.getItemForInsert(chartData.currentHandShapes());
+	public void insertHandShape(final EditPlace editPlace) {
+		final Insertable<HandShape> insertable = chartItemsHandler.getItemForInsert(chartData.handShapes(editPlace));
 
 		selectionManager.clear();
 
 		if (insertable.item != null) {
-			new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, insertable.item, () -> {});
+			new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, editPlace, insertable.item, () -> {});
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		final FractionalPosition endPosition = chartData.beats().getMinEndPositionAfter(insertable.position)
 				.toFraction(chartData.beats()).position();
 
 		final HandShape handShape = new HandShape(insertable.position, endPosition);
-		final List<HandShape> handShapes = chartData.currentHandShapes();
+		final List<HandShape> handShapes = chartData.handShapes(editPlace);
 		final int id = insertable.itemId == null ? 0 : insertable.itemId + 1;
 		handShapes.add(id, handShape);
 		arrangementFixer.fixLengths(handShapes);
 
-		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, handShape, () -> {
-			undoSystem.undo();
+		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, editPlace, handShape, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}
 
-	private void addNewHandShape(final FractionalPosition position) {
+	private void addNewHandShape(final EditPlace editPlace, final FractionalPosition position) {
 		final FractionalPosition endPosition = chartData.beats().addGrid(position, 1).toFraction(chartData.beats())
 				.position();
 
 		final HandShape handShape = new HandShape(position, endPosition);
-		final List<HandShape> handShapes = chartData.currentHandShapes();
+		final List<HandShape> handShapes = chartData.handShapes(editPlace);
 		handShapes.add(handShape);
 		handShapes.sort(IConstantFractionalPosition::compareTo);
 
-		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, handShape, () -> {
-			undoSystem.undo();
+		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, editPlace, handShape, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 		});
 	}
 
-	private void rightClickHandShape(final PositionWithIdAndType handShapePosition) {
+	private void rightClickHandShape(final EditPlace editPlace, final PositionWithIdAndType handShapePosition) {
 		selectionManager.clear();
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		if (handShapePosition.handShape != null) {
-			chartData.currentArrangementLevel().handShapes.remove((int) handShapePosition.id);
+			chartData.level(editPlace).handShapes.remove((int) handShapePosition.id);
 			return;
 		}
 
-		addNewHandShape(handShapePosition.toFraction(chartData.beats()).position());
+		addNewHandShape(editPlace, handShapePosition.toFraction(chartData.beats()).position());
 	}
 
 	@Override
-	public void rightClick(final MouseButtonPressReleaseData clickData) {
+	public void rightClick(final ChartPanel chartPanel, final MouseButtonPressReleaseData clickData) {
 		if (clickData.pressHighlight.type == PositionType.EVENT_POINT) {
 			if (clickData.isXDrag()) {
 				return;
 			}
 
-			rightClickEventPoint(clickData.pressHighlight);
+			rightClickEventPoint(chartPanel.editPlace(), clickData.pressHighlight);
 			return;
 		}
 		if (clickData.pressHighlight.type == PositionType.TONE_CHANGE) {
@@ -459,7 +470,7 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 				return;
 			}
 
-			rightClickToneChange(clickData.pressHighlight);
+			rightClickToneChange(chartPanel.editPlace(), clickData.pressHighlight);
 			return;
 		}
 		if (clickData.pressHighlight.type == PositionType.FHP) {
@@ -467,11 +478,11 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 				return;
 			}
 
-			rightClickFHP(clickData.pressHighlight);
+			rightClickFHP(chartPanel.editPlace(), clickData.pressHighlight);
 			return;
 		}
 		if (clickData.pressHighlight.type == PositionType.GUITAR_NOTE) {
-			rightClickGuitarNote(clickData);
+			rightClickGuitarNote(chartPanel, clickData);
 			return;
 		}
 		if (clickData.pressHighlight.type == PositionType.HAND_SHAPE) {
@@ -479,29 +490,31 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 				return;
 			}
 
-			rightClickHandShape(clickData.pressHighlight);
+			rightClickHandShape(chartPanel.editPlace(), clickData.pressHighlight);
 			return;
 		}
 	}
 
-	private void changeNotesLength(final int change) {
-		chartItemsHandler.changeSoundsLength(selectionManager.getSelected(PositionType.GUITAR_NOTE), change,
+	private void changeNotesLength(final EditPlace editPlace, final int change) {
+		chartItemsHandler.changeSoundsLength(editPlace,
+				selectionManager.getSelected(editPlace, PositionType.GUITAR_NOTE), change,
 				currentSelectionEditor.getEditedStrings());
 	}
 
-	private void changeHandShapesLength(final int change) {
+	private void changeHandShapesLength(final EditPlace editPlace, final int change) {
 		chartItemsHandler.changePositionsWithLengthsByGrid(
-				selectionManager.getSelectedElements(PositionType.HAND_SHAPE), chartData.currentHandShapes(), change);
+				selectionManager.getSelectedElements(editPlace, PositionType.HAND_SHAPE),
+				chartData.handShapes(editPlace), change);
 	}
 
 	@Override
-	public void changeLength(final int change) {
+	public void changeLength(final EditPlace editPlace, final int change) {
 		if (System.currentTimeMillis() - lastScrollTime > scrollTimeoutForUndo) {
-			undoSystem.addUndo();
+			undoSystem.addUndo(editPlace);
 		}
 
-		changeNotesLength(change);
-		changeHandShapesLength(change);
+		changeNotesLength(editPlace, change);
+		changeHandShapesLength(editPlace, change);
 
 		currentSelectionEditor.selectionChanged(false);
 		lastScrollTime = System.currentTimeMillis();
@@ -513,7 +526,7 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 	}
 
 	@Override
-	public void handleNumber(final int number) {
+	public void handleNumber(final ChartPanel chartPanel, final int number) {
 		synchronized (this) {
 			if (nanoTime() / 1_000_000 <= fretNumberTimer) {
 				if (lastFretNumber * 10 + number <= InstrumentConfig.frets) {
@@ -529,7 +542,7 @@ public class GuitarModeHandler implements Initiable, ModeHandler {
 			setFretNumberTimer();
 		}
 
-		guitarSoundsHandler.setFret(lastFretNumber, typingNumber);
+		guitarSoundsHandler.setFret(chartPanel.editPlace(), lastFretNumber, typingNumber);
 	}
 
 	@Override

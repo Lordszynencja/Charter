@@ -1,10 +1,6 @@
 package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.eventNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.phraseNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.sectionNamesY;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.filledRectangle;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.lineVertical;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.strokedRoundRectangle;
@@ -17,6 +13,7 @@ import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.song.EventPoint;
 import log.charter.data.song.Phrase;
 import log.charter.data.song.SectionType;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapePositionWithSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapeSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.TextWithBackground;
@@ -25,19 +22,15 @@ import log.charter.gui.chartPanelDrawers.instruments.guitar.theme.ThemeEvents;
 import log.charter.util.data.Position2D;
 
 public class ModernThemeEvents implements ThemeEvents {
-	private static int sectionTextSpace = 2;
-	private static int rectangleArcSize = 3;
-	private static Font eventFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
+	private final int sectionTextSpace = chartTextHeight / 5;
+	private final int rectangleArcSize = chartTextHeight / 2;
+	private final Font eventFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
 
-	public static void reloadSizes() {
-		sectionTextSpace = chartTextHeight / 5;
-		rectangleArcSize = chartTextHeight / 2;
-		eventFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
-	}
-
+	private final DrawerConstants constants;
 	private final HighwayDrawData data;
 
-	public ModernThemeEvents(final HighwayDrawData highwayDrawerData) {
+	public ModernThemeEvents(final DrawerConstants constants, final HighwayDrawData highwayDrawerData) {
+		this.constants = constants;
 		data = highwayDrawerData;
 	}
 
@@ -53,8 +46,8 @@ public class ModernThemeEvents implements ThemeEvents {
 	}
 
 	private void addEventPointBox(final int x, final ColorLabel color) {
-		final int top = sectionNamesY - 1;
-		final int bottom = lanesBottom + 1;
+		final int top = constants.sectionNamesY - 1;
+		final int bottom = constants.lanesBottom + 1;
 		final ShapePositionWithSize beatPosition = new ShapePositionWithSize(x - 1, top, 3, bottom - top);
 		data.sectionsAndPhrases.add(filledRectangle(beatPosition, color));
 	}
@@ -73,7 +66,7 @@ public class ModernThemeEvents implements ThemeEvents {
 	@Override
 	public void addSection(final Graphics2D g, final SectionType section, final int x, final boolean highlight) {
 		final String label = section.label.label();
-		final TextWithBackground text = generateText(label, x, sectionNamesY, ColorLabel.SECTION_NAME_BG);
+		final TextWithBackground text = generateText(label, x, constants.sectionNamesY, ColorLabel.SECTION_NAME_BG);
 		data.sectionsAndPhrases.add(text);
 
 		if (highlight) {
@@ -87,7 +80,7 @@ public class ModernThemeEvents implements ThemeEvents {
 	public void addPhrase(final Graphics2D g, final Phrase phrase, final String phraseName, final int x,
 			final boolean highlight) {
 		final String label = generatePhraseLabel(phrase, phraseName);
-		final TextWithBackground text = generateText(label, x, phraseNamesY, ColorLabel.PHRASE_NAME_BG);
+		final TextWithBackground text = generateText(label, x, constants.phraseNamesY, ColorLabel.PHRASE_NAME_BG);
 		data.sectionsAndPhrases.add(text);
 
 		if (highlight) {
@@ -116,7 +109,7 @@ public class ModernThemeEvents implements ThemeEvents {
 		}
 
 		final String label = String.join(", ", map(eventPoint.events, event -> event.label));
-		final TextWithBackground text = generateText(label, x, eventNamesY, ColorLabel.EVENT_BG);
+		final TextWithBackground text = generateText(label, x, constants.eventNamesY, ColorLabel.EVENT_BG);
 		data.sectionsAndPhrases.add(text);
 
 		if (highlight) {
@@ -146,6 +139,7 @@ public class ModernThemeEvents implements ThemeEvents {
 
 	@Override
 	public void addEventPointHighlight(final int x) {
-		data.sectionsAndPhrases.add(lineVertical(x, sectionNamesY, lanesBottom, ColorLabel.HIGHLIGHT));
+		data.sectionsAndPhrases
+				.add(lineVertical(x, constants.sectionNamesY, constants.lanesBottom, ColorLabel.HIGHLIGHT));
 	}
 }

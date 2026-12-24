@@ -19,6 +19,7 @@ import log.charter.data.types.PositionType;
 import log.charter.io.Logger;
 import log.charter.services.data.copy.data.positions.CopiedHandShape;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 @XStreamAlias("handShapesCopyData")
 public class HandShapesCopyData implements ICopyData {
@@ -41,11 +42,11 @@ public class HandShapesCopyData implements ICopyData {
 	}
 
 	@Override
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition basePosition) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<HandShape> handShapes = chartData.currentHandShapes();
+		final List<HandShape> handShapes = chartData.handShapes(editPlace);
 		final Set<HandShape> positionsToSelect = new HashSet<>(this.handShapes.size());
 		final Map<Integer, Integer> chordIdsMap = new HashMap<>();
 
@@ -70,6 +71,6 @@ public class HandShapesCopyData implements ICopyData {
 		}
 
 		handShapes.sort(IConstantFractionalPosition::compareTo);
-		selectionManager.addSelectionForPositions(PositionType.HAND_SHAPE, positionsToSelect);
+		selectionManager.addSelectionForPositions(editPlace, PositionType.HAND_SHAPE, positionsToSelect);
 	}
 }

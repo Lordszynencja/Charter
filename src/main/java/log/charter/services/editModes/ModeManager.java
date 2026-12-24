@@ -53,7 +53,7 @@ public class ModeManager implements Initiable {
 		charterContext.initObject(vocalModeHandler);
 	}
 
-	public ModeHandler getHandler() {
+	public ModeHandler getHandler(final EditMode editMode) {
 		return modeHandlers.get(editMode);
 	}
 

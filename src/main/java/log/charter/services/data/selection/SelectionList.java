@@ -1,6 +1,7 @@
 package log.charter.services.data.selection;
 
 import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
 import static log.charter.util.CollectionUtils.map;
 
 import java.util.ArrayList;
@@ -13,9 +14,10 @@ import log.charter.data.ChartData;
 import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionType.PositionTypeManager;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButton;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressData;
+import log.charter.gui.ChartPanel;
+import log.charter.services.editModes.EditMode.EditPlace;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButton;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressData;
 
 class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P> {
 	static interface SelectionMaker<T extends IVirtualConstantPosition> {
@@ -30,7 +32,6 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 	private final PositionTypeManager<C, P, T> positionTypeManager;
 
 	private ChartData chartData;
-	private MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler;
 
 	private Integer lastId = null;
 	private final SortedSet<Integer> selectedIds = new TreeSet<>();
@@ -77,8 +78,8 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 		setSelectable(id);
 	}
 
-	public void addAll() {
-		final int size = positionTypeManager.getItems(chartData).size();
+	public void addAll(final EditPlace editPlace) {
+		final int size = positionTypeManager.getItems(chartData, editPlace).size();
 		clear();
 
 		for (int i = 0; i < size; i++) {
@@ -97,8 +98,8 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 		ids.forEach(this::add);
 	}
 
-	public void addPositions(final Collection<C> positions) {
-		add(positionTypeManager.getIdsForPositions(chartData, positions));
+	public void addPositions(final EditPlace editPlace, final Collection<C> positions) {
+		add(positionTypeManager.getIdsForPositions(chartData, editPlace, positions));
 	}
 
 	public void clear() {
@@ -106,8 +107,13 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 		lastId = null;
 	}
 
-	private Selection<T> getTemporarySelect() {
-		final MouseButtonPressData pressData = mouseButtonPressReleaseHandler.getPressPosition(MouseButton.LEFT_BUTTON);
+	private Selection<T> getTemporarySelect(final ChartPanel chartPanel) {
+		if (chartPanel == null) {
+			return null;
+		}
+
+		final MouseButtonPressData pressData = chartPanel.mouseHandler.mouseButtonPressReleaseHandler
+				.getPressPosition(MouseButton.LEFT_BUTTON);
 		if (pressData == null || pressData.highlight.type != type || !pressData.highlight.existingPosition) {
 			return null;
 		}
@@ -115,15 +121,24 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 		return new Selection<>(pressData.highlight.id, pressData.highlight.get());
 	}
 
-	public List<Selection<T>> getSelected() {
+	public List<Selection<T>> getSelected(final EditPlace editPlace) {
 		if (!selectedIds.isEmpty()) {
-			final List<T> items = positionTypeManager.getItems(chartData);
+			final List<T> items = positionTypeManager.getItems(chartData, editPlace);
 			return map(selectedIds, id -> new Selection<>(id, items.get(id)));
 		}
 
-		final Selection<T> temporarySelection = getTemporarySelect();
+		return emptyList();
+	}
+
+	public List<Selection<T>> getSelectedWithTemporary(final ChartPanel chartPanel) {
+		if (!selectedIds.isEmpty()) {
+			final List<T> items = positionTypeManager.getItems(chartData, chartPanel.editPlace());
+			return map(selectedIds, id -> new Selection<>(id, items.get(id)));
+		}
+
+		final Selection<T> temporarySelection = getTemporarySelect(chartPanel);
 		if (temporarySelection == null) {
-			return new ArrayList<>();
+			return emptyList();
 		}
 
 		return asList(temporarySelection);
@@ -133,13 +148,22 @@ class SelectionList<C extends IVirtualConstantPosition, P extends C, T extends P
 		return new ArrayList<>(selectedIds);
 	}
 
-	public List<T> getSelectedElements() {
+	public List<T> getSelectedElements(final EditPlace editPlace) {
 		if (!selectedIds.isEmpty()) {
-			final List<T> items = positionTypeManager.getItems(chartData);
+			final List<T> items = positionTypeManager.getItems(chartData, editPlace);
 			return map(selectedIds, id -> items.get(id));
 		}
 
-		final Selection<T> temporarySelection = getTemporarySelect();
+		return emptyList();
+	}
+
+	public List<T> getSelectedElementsWithTemporary(final ChartPanel chartPanel) {
+		if (!selectedIds.isEmpty()) {
+			final List<T> items = positionTypeManager.getItems(chartData, chartPanel.editPlace());
+			return map(selectedIds, id -> items.get(id));
+		}
+
+		final Selection<T> temporarySelection = getTemporarySelect(chartPanel);
 		if (temporarySelection == null) {
 			return new ArrayList<>();
 		}

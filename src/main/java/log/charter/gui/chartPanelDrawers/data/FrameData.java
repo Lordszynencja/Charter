@@ -11,11 +11,15 @@ import log.charter.data.song.Showlight;
 import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.song.vocals.VocalPath;
 import log.charter.data.types.PositionType;
+import log.charter.gui.ChartPanel;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.services.data.selection.ISelectionAccessor;
 import log.charter.util.collections.Pair;
 
 public class FrameData {
+	public final DrawerConstants constants;
 	public final ImmutableBeatsMap beats;
+	public final ChartPanel chartPanel;
 	public final Map<Integer, Double> bookmarks;
 	public final List<Showlight> showlights;
 	public final List<Showlight> showlightsFog;
@@ -34,14 +38,16 @@ public class FrameData {
 	public final HighlightData highlightData;
 	public final boolean ctrlPressed;
 
-	public FrameData(final ImmutableBeatsMap beats, final Map<Integer, Double> bookmarks,
-			final List<Showlight> showlights, final List<Showlight> showlightsFog, final List<Showlight> showlightsBeam,
-			final List<Showlight> showlightsLaser, final VocalPath vocals, final Arrangement arrangement,
-			final Level level, final Pair<Double, Double> repeaterSpan,
+	public FrameData(final DrawerConstants constants, final ImmutableBeatsMap beats, final ChartPanel chartPanel,
+			final Map<Integer, Double> bookmarks, final List<Showlight> showlights, final List<Showlight> showlightsFog,
+			final List<Showlight> showlightsBeam, final List<Showlight> showlightsLaser, final VocalPath vocals,
+			final Arrangement arrangement, final Level level, final Pair<Double, Double> repeaterSpan,
 			final ISelectionAccessor<? extends IVirtualConstantPosition> selection, final PositionType emptySelection,
 			final double time, final double songLength, final Graphics2D g, final int panelWidth,
 			final HighlightData highlightData, final boolean ctrlPressed) {
+		this.constants = constants;
 		this.beats = beats;
+		this.chartPanel = chartPanel;
 		this.bookmarks = bookmarks;
 		this.showlights = showlights;
 		this.showlightsFog = showlightsFog;
@@ -62,9 +68,9 @@ public class FrameData {
 	}
 
 	public FrameData spawnSubData(final Graphics2D g) {
-		return new FrameData(beats, bookmarks, showlights, showlightsFog, showlightsBeam, showlightsLaser, vocals,
-				arrangement, level, repeaterSpan, selection, emptySelection, time, songLength, g, panelWidth,
-				highlightData, ctrlPressed);
+		return new FrameData(constants, beats, chartPanel, bookmarks, showlights, showlightsFog, showlightsBeam,
+				showlightsLaser, vocals, arrangement, level, repeaterSpan, selection, emptySelection, time, songLength,
+				g, panelWidth, highlightData, ctrlPressed);
 	}
 
 }

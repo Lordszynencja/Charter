@@ -2,13 +2,11 @@ package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 
 import static log.charter.data.config.ChartPanelColors.getStringBasedColor;
 import static log.charter.data.config.GraphicalConfig.noteHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.tailHeight;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.centeredTextWithBackground;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.filledPolygon;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.filledRectangle;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.sine;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.strokedRectangle;
-import static log.charter.util.Utils.stringId;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -16,7 +14,7 @@ import java.awt.Font;
 import log.charter.data.config.ChartPanelColors.ColorLabel;
 import log.charter.data.config.ChartPanelColors.StringColorLabelType;
 import log.charter.data.config.GraphicalConfig;
-import log.charter.data.config.values.InstrumentConfig;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData;
 import log.charter.gui.chartPanelDrawers.drawableShapes.Line;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapePositionWithSize;
@@ -26,32 +24,25 @@ import log.charter.util.data.IntRange;
 import log.charter.util.data.Position2D;
 
 public class ModernThemeNoteTails {
-	private static final Color[] noteTailColors = new Color[InstrumentConfig.maxPossibleStrings];
-
-	private static int edgeSize;
-	private static int tremoloSize;
-	private static Font slideFretFont = new Font(Font.SANS_SERIF, Font.BOLD, noteHeight / 2);
-
-	public static void reloadGraphics() {
-		for (int i = 0; i < InstrumentConfig.maxPossibleStrings; i++) {
-			noteTailColors[stringId(i, InstrumentConfig.maxPossibleStrings)] = getStringBasedColor(
-					StringColorLabelType.NOTE_TAIL, i, InstrumentConfig.maxPossibleStrings);
-		}
-
-		edgeSize = tailHeight / 8;
-		tremoloSize = tailHeight / 6;
-		slideFretFont = new Font(Font.SANS_SERIF, Font.BOLD, noteHeight / 2);
-	}
+	private final DrawerConstants constants;
+	private final int edgeSize;
+	private final int tremoloSize;
+	private final Font slideFretFont = new Font(Font.SANS_SERIF, Font.BOLD, noteHeight / 2);
 
 	private final HighwayDrawData data;
 
-	public ModernThemeNoteTails(final HighwayDrawData data) {
+	public ModernThemeNoteTails(final DrawerConstants constants, final HighwayDrawData data) {
+		this.constants = constants;
+		edgeSize = constants.tailHeight / 8;
+		tremoloSize = constants.tailHeight / 6;
+
 		this.data = data;
+
 	}
 
 	private IntRange getDefaultTailTopBottom(final int y) {
-		final int topY = y - tailHeight / 3;
-		final int bottomY = y + tailHeight / 3 + 1;
+		final int topY = y - constants.tailHeight / 3;
+		final int bottomY = y + constants.tailHeight / 3 + 1;
 		return new IntRange(topY, bottomY);
 	}
 
@@ -76,10 +67,9 @@ public class ModernThemeNoteTails {
 			final int tailEndFretTextY = note.slideTo < note.fretNumber ? topBottom.max + noteHeight / 3
 					: topBottom.min - noteHeight / 3;
 			final Position2D fretTextPosition = new Position2D(note.x + note.length, tailEndFretTextY);
-			final Color color = noteTailColors[stringId(note.string, data.strings)];
+			final Color color = getStringBasedColor(StringColorLabelType.NOTE_TAIL, note.string, data.strings);
 			data.slideFrets.add(centeredTextWithBackground(fretTextPosition, slideFretFont, note.slideTo + "",
-					color.darker().darker().darker(), Color.WHITE,
-					noteTailColors[stringId(note.string, data.strings)]));
+					color.darker().darker().darker(), Color.WHITE, color));
 		}
 	}
 
@@ -108,7 +98,7 @@ public class ModernThemeNoteTails {
 		final IntRange topBottom = getDefaultTailTopBottom(y);
 		final int x = note.x - 1;
 		final int length = note.length + 1;
-		final Color color = noteTailColors[stringId(note.string, data.strings)];
+		final Color color = getStringBasedColor(StringColorLabelType.NOTE_TAIL, note.string, data.strings);
 		final Color edgeColor = note.highlighted ? ColorLabel.HIGHLIGHT.color()//
 				: note.selected ? ColorLabel.SELECT.color()//
 						: color.brighter();
@@ -116,10 +106,10 @@ public class ModernThemeNoteTails {
 		// Define tremolo appearance
 		if (note.tremolo) {
 			int fragmentX = x;
-			final int y0 = y + tailHeight / 2 - tremoloSize + 1;
-			final int y1 = y + tailHeight / 2 + 1;
-			final int y2 = y - tailHeight / 2 + tremoloSize;
-			final int y3 = y - tailHeight / 2;
+			final int y0 = y + constants.tailHeight / 2 - tremoloSize + 1;
+			final int y1 = y + constants.tailHeight / 2 + 1;
+			final int y2 = y - constants.tailHeight / 2 + tremoloSize;
+			final int y3 = y - constants.tailHeight / 2;
 
 			final int fragmentSize = GraphicalConfig.noteHeight / 2;
 			while (fragmentX <= x + length - fragmentSize) {
@@ -181,10 +171,10 @@ public class ModernThemeNoteTails {
 		// Define vibrato appearance
 		if (note.vibrato) {
 			final Position2D from = new Position2D(x, y);
-			final int amplitude = tailHeight / 3;
+			final int amplitude = constants.tailHeight / 3;
 			final int phase = 0;
 			final int period = amplitude * 3;
-			final int thickness = tailHeight / 8;
+			final int thickness = constants.tailHeight / 8;
 			data.noteTails.add(sine(from, length, amplitude, phase, period, Color.GRAY.brighter(), thickness));
 		}
 	}

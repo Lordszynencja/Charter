@@ -75,7 +75,7 @@ public class Preview3DNotesData {
 
 	public static Preview3DNotesData getNotesForTimeSpan(final ChartData chartData, final double timeFrom,
 			final double timeTo) {
-		if (chartData.currentArrangementLevel() == null) {
+		if (chartData.level(chartData.defaultEditPlace()) == null) {
 			final List<List<NoteDrawData>> notes = new ArrayList<>();
 			for (int i = 0; i < InstrumentConfig.maxStrings; i++) {
 				notes.add(new ArrayList<>());
@@ -88,8 +88,8 @@ public class Preview3DNotesData {
 		final ImmutableBeatsMap beats = chartData.beats();
 		final List<ChordBoxDrawData> chords = new ArrayList<>();
 		final List<List<NoteDrawData>> notes = new ArrayList<>();
-		final Arrangement arrangement = chartData.currentArrangement();
-		final Level level = chartData.currentArrangementLevel();
+		final Arrangement arrangement = chartData.arrangement();
+		final Level level = chartData.level(chartData.defaultEditPlace());
 		for (int i = 0; i < InstrumentConfig.maxStrings; i++) {
 			notes.add(new ArrayList<>());
 		}

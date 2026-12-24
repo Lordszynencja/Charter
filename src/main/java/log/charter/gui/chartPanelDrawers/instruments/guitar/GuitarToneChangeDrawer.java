@@ -18,7 +18,7 @@ public class GuitarToneChangeDrawer {
 	private static void drawPreviousTone(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
 		final ItemWithDrawingPosition<ToneChange> previousToneChange = guitarDrawerUtils
-				.findPreviousToneChange(frameData.time, highwayDrawer);
+				.findPreviousToneChange(frameData.chartPanel, frameData.time, highwayDrawer);
 		if (previousToneChange != null) {
 			highwayDrawer.addTone(previousToneChange.item.toneName, previousToneChange.x0, highlight);
 		}
@@ -26,8 +26,8 @@ public class GuitarToneChangeDrawer {
 
 	private static void drawNextTone(final FrameData frameData, final HighwayDrawer highwayDrawer,
 			final GuitarDrawerUtils guitarDrawerUtils, final boolean highlight) {
-		final ItemWithDrawingPosition<ToneChange> nextToneChange = guitarDrawerUtils.findNextToneChange(frameData.time,
-				highwayDrawer);
+		final ItemWithDrawingPosition<ToneChange> nextToneChange = guitarDrawerUtils
+				.findNextToneChange(frameData.chartPanel, frameData.time, highwayDrawer);
 		if (nextToneChange != null) {
 			highwayDrawer.addTone(nextToneChange.item.toneName, nextToneChange.x0, highlight);
 		}

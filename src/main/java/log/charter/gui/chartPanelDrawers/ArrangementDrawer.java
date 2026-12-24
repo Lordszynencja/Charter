@@ -1,5 +1,7 @@
 package log.charter.gui.chartPanelDrawers;
 
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
+
 import java.awt.Graphics2D;
 
 import log.charter.data.ChartData;
@@ -17,22 +19,15 @@ import log.charter.services.CharterContext.Initiable;
 import log.charter.services.RepeatManager;
 import log.charter.services.data.ProjectAudioHandler;
 import log.charter.services.data.selection.SelectionManager;
-import log.charter.services.editModes.ModeManager;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler;
-import log.charter.services.mouseAndKeyboard.MouseHandler;
 
 public class ArrangementDrawer implements Initiable {
 	private CharterContext charterContext;
 	private ChartData chartData;
-	private ChartPanel chartPanel;
 	private GuitarDrawerUtils guitarDrawerUtils;
 	private HighlightManager highlightManager;
 	private KeyboardHandler keyboardHandler;
-	private ModeManager modeManager;
-	private MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler;
-	private MouseHandler mouseHandler;
 	private ProjectAudioHandler projectAudioHandler;
 	private RepeatManager repeatManager;
 	private SelectionManager selectionManager;
@@ -56,36 +51,38 @@ public class ArrangementDrawer implements Initiable {
 		vocalsDrawer.lyricLinesDrawer(lyricLinesDrawer);
 	}
 
-	private HighlightData generateHighlightData(final double time) {
-		return HighlightData.getCurrentHighlight(time, chartData, guitarDrawerUtils, highlightManager, keyboardHandler,
-				modeManager, mouseButtonPressReleaseHandler, mouseHandler, selectionManager);
+	private HighlightData generateHighlightData(final ChartPanel chartPanel, final double time) {
+		return HighlightData.getCurrentHighlight(time, chartData, chartPanel, guitarDrawerUtils, highlightManager,
+				keyboardHandler, selectionManager);
 	}
 
-	private FrameData generateFrameData(final Graphics2D g, final double time) {
-		return new FrameData(chartData.beats().getClone().immutable, //
+	private FrameData generateFrameData(final ChartPanel chartPanel, final Graphics2D g, final double time) {
+		return new FrameData(constants(chartData, chartPanel.editPlace()), //
+				chartData.beats().getClone().immutable, //
+				chartPanel, //
 				chartData.songChart.bookmarks, //
 				chartData.showlights(), //
 				chartData.showlightsFog(), //
 				chartData.showlightsBeam(), //
 				chartData.showlightsLaser(), //
-				chartData.currentVocals(), //
-				chartData.currentArrangement(), //
-				chartData.currentArrangementLevel(), //
+				chartData.vocals(chartPanel.editPlace()), //
+				chartData.arrangement(chartPanel.editPlace()), //
+				chartData.level(chartPanel.editPlace()), //
 				repeatManager.repeatSpan(), //
-				selectionManager.selectedAccessor(), //
-				selectionManager.selectedEmpty(), //
+				selectionManager.selectedAccessor(chartPanel.editPlace()), //
+				selectionManager.selectedEmpty(chartPanel.editPlace()), //
 				time, //
 				projectAudioHandler.audioLengthMs(), //
 				g, //
 				chartPanel.getWidth(), //
-				generateHighlightData(time), //
+				generateHighlightData(chartPanel, time), //
 				keyboardHandler.ctrl());
 	}
 
-	public void draw(final Graphics2D g, final double time) {
-		final FrameData frameData = generateFrameData(g, time);
+	public void draw(final ChartPanel chartPanel, final Graphics2D g, final double time) {
+		final FrameData frameData = generateFrameData(chartPanel, g, time);
 
-		switch (modeManager.getMode()) {
+		switch (chartPanel.editPlace().editMode) {
 			case TEMPO_MAP -> tempoMapDrawer.draw(frameData);
 			case SHOWLIGHTS -> showlightsDrawer.draw(frameData);
 			case VOCALS -> vocalsDrawer.draw(frameData);

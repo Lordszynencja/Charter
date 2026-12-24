@@ -4,9 +4,9 @@ import static log.charter.services.data.files.SongFileHandler.defaultProjectFile
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 import log.charter.data.config.Config;
-import log.charter.data.config.values.InstrumentConfig;
 import log.charter.data.config.values.PathsConfig;
 import log.charter.data.song.Arrangement;
 import log.charter.data.song.BeatsMap.ImmutableBeatsMap;
@@ -15,6 +15,7 @@ import log.charter.data.song.EventPoint;
 import log.charter.data.song.FHP;
 import log.charter.data.song.HandShape;
 import log.charter.data.song.Level;
+import log.charter.data.song.Phrase;
 import log.charter.data.song.Showlight;
 import log.charter.data.song.SongChart;
 import log.charter.data.song.ToneChange;
@@ -26,6 +27,7 @@ import log.charter.gui.components.simple.ChartMap;
 import log.charter.gui.menuHandlers.CharterMenuBar;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.services.editModes.ModeManager;
 
 public class ChartData {
@@ -77,12 +79,16 @@ public class ChartData {
 		return songChart.beatsMap.immutable;
 	}
 
-	public int currentStrings() {
-		if (modeManager.getMode() != EditMode.GUITAR) {
-			return InstrumentConfig.maxStrings;
-		}
+	public EditPlace defaultEditPlace() {
+		return new EditPlace(modeManager.getMode(), currentArrangement, currentLevel, currentVocals);
+	}
 
-		return currentArrangement().tuning.strings();
+	public int strings(final EditPlace editPlace) {
+		return arrangement(editPlace).tuning.strings();
+	}
+
+	public int strings() {
+		return strings(defaultEditPlace());
 	}
 
 	public List<Showlight> showlights() {
@@ -101,12 +107,19 @@ public class ChartData {
 		return songChart.showlightsLaser();
 	}
 
-	public VocalPath currentVocals() {
-		if (songChart == null || currentVocals < 0 || currentVocals >= songChart.vocalPaths.size()) {
+	public VocalPath vocals(final EditPlace editPlace) {
+		if (songChart == null || editPlace.vocalsId < 0 || editPlace.vocalsId >= songChart.vocalPaths.size()) {
 			return new VocalPath();
+		}
+		if (editPlace.editMode == EditMode.VOCALS) {
+			return songChart.vocalPaths.get(editPlace.vocalsId);
 		}
 
 		return songChart.vocalPaths.get(currentVocals);
+	}
+
+	public VocalPath vocals() {
+		return vocals(defaultEditPlace());
 	}
 
 	public void addVocals(final VocalPath newVocals) {
@@ -114,47 +127,79 @@ public class ChartData {
 		currentVocals = songChart.vocalPaths.size() - 1;
 	}
 
-	public Arrangement currentArrangement() {
-		if (songChart == null || currentArrangement < 0 || currentArrangement >= songChart.arrangements.size()) {
+	public Arrangement arrangement(final EditPlace editPlace) {
+		if (songChart == null || editPlace.arrangementId < 0
+				|| editPlace.arrangementId >= songChart.arrangements.size()) {
 			return Arrangement.dummy;
+		}
+		if (editPlace.editMode == EditMode.GUITAR) {
+			return songChart.arrangements.get(editPlace.arrangementId);
 		}
 
 		return songChart.arrangements.get(currentArrangement);
 	}
 
-	public String getCurrentArrangementName() {
-		return currentArrangement().getTypeNameLabel(currentArrangement);
+	public Arrangement arrangement() {
+		return arrangement(defaultEditPlace());
 	}
 
-	public String getCurrentVocalPathName() {
-		return currentVocals().getName(currentVocals);
+	public String arrangementName(final EditPlace editPlace) {
+		return arrangement(editPlace).getTypeNameLabel(currentArrangement);
 	}
 
-	public List<EventPoint> currentEventPoints() {
-		return currentArrangement().eventPoints;
+	public String vocalPathName(final EditPlace editPlace) {
+		return vocals(editPlace).getName(currentVocals);
 	}
 
-	public List<ToneChange> currentToneChanges() {
-		return currentArrangement().toneChanges;
+	public Map<String, Phrase> phrases(final EditPlace editPlace) {
+		return arrangement(editPlace).phrases;
 	}
 
-	public List<ChordTemplate> currentChordTemplates() {
-		return currentArrangement().chordTemplates;
+	public Map<String, Phrase> phrases() {
+		return phrases(defaultEditPlace());
 	}
 
-	public Level currentArrangementLevel() {
-		return currentArrangement().getLevel(currentLevel);
+	public List<EventPoint> eventPoints(final EditPlace editPlace) {
+		return arrangement(editPlace).eventPoints;
 	}
 
-	public List<FHP> currentFHPs() {
-		return currentArrangementLevel().fhps;
+	public List<ToneChange> toneChanges(final EditPlace editPlace) {
+		return arrangement(editPlace).toneChanges;
 	}
 
-	public List<ChordOrNote> currentSounds() {
-		return currentArrangementLevel().sounds;
+	public List<ToneChange> toneChanges() {
+		return toneChanges(defaultEditPlace());
 	}
 
-	public List<HandShape> currentHandShapes() {
-		return currentArrangementLevel().handShapes;
+	public List<ChordTemplate> chordTemplates(final EditPlace editPlace) {
+		return arrangement(editPlace).chordTemplates;
+	}
+
+	public List<ChordTemplate> chordTemplates() {
+		return chordTemplates(defaultEditPlace());
+	}
+
+	public Level level(final EditPlace editPlace) {
+		return arrangement(editPlace).getLevel(editPlace.levelId);
+	}
+
+	public List<FHP> fhps(final EditPlace editPlace) {
+		return level(editPlace).fhps;
+	}
+
+	public List<ChordOrNote> sounds(final EditPlace editPlace) {
+		return level(editPlace).sounds;
+	}
+
+	public List<ChordOrNote> sounds() {
+		return sounds(defaultEditPlace());
+	}
+
+	public List<HandShape> handShapes(final EditPlace editPlace) {
+		return level(editPlace).handShapes;
+	}
+
+	public List<HandShape> handShapes() {
+		return handShapes(defaultEditPlace());
 	}
 }

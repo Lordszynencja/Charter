@@ -4,7 +4,6 @@ import static java.lang.Math.max;
 import static java.lang.Math.min;
 import static log.charter.data.config.ChartPanelColors.getStringBasedColor;
 import static log.charter.data.config.GraphicalConfig.chartMapHeightMultiplier;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.chartMapHeight;
 import static log.charter.util.ScalingUtils.xToTimeLength;
 import static log.charter.util.Utils.getStringPosition;
 
@@ -37,6 +36,7 @@ import log.charter.data.song.vocals.Vocal.VocalFlag;
 import log.charter.data.types.PositionType;
 import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils;
 import log.charter.io.Logger;
 import log.charter.services.CharterContext.Initiable;
 import log.charter.services.data.ChartTimeHandler;
@@ -136,7 +136,8 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 	}
 
 	private void drawShowlightsSelect(final Graphics g) {
-		final List<IVirtualConstantPosition> selected = selectionManager.getSelectedElements(PositionType.SHOWLIGHT);
+		final List<IVirtualConstantPosition> selected = selectionManager
+				.getSelectedElements(chartData.defaultEditPlace(), PositionType.SHOWLIGHT);
 		if (selected.isEmpty()) {
 			return;
 		}
@@ -169,7 +170,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 		boolean started = false;
 		int x = 0;
 
-		for (final Vocal vocal : chartData.currentVocals().vocals) {
+		for (final Vocal vocal : chartData.vocals().vocals) {
 			if (!started) {
 				started = true;
 				x = timeToPosition(vocal.position(beats));
@@ -186,7 +187,8 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 			}
 		}
 
-		final List<Vocal> selectedVocals = selectionManager.getSelectedElements(PositionType.VOCAL);
+		final List<Vocal> selectedVocals = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.VOCAL);
 		for (final Vocal vocal : selectedVocals) {
 			final int x0 = timeToPosition(vocal.position(beats));
 			final int x1 = timeToPosition(vocal.endPosition(beats));
@@ -196,7 +198,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 	}
 
 	private double getMaxPhraseTime() {
-		final List<EventPoint> endPhrases = chartData.currentArrangement()
+		final List<EventPoint> endPhrases = chartData.arrangement()
 				.getFilteredEventPoints(ep -> "END".equals(ep.phrase));
 
 		if (endPhrases.isEmpty()) {
@@ -211,7 +213,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 			final Predicate<EventPoint> filter) {
 		final ImmutableBeatsMap beats = chartData.beats();
 		final double maxPhraseTime = getMaxPhraseTime();
-		final List<EventPoint> points = chartData.currentArrangement().getFilteredEventPoints(filter);
+		final List<EventPoint> points = chartData.arrangement().getFilteredEventPoints(filter);
 
 		for (int i = 0; i < points.size(); i++) {
 			final double pointTime = points.get(i).position(beats);
@@ -233,8 +235,9 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 	}
 
 	private void drawSelectedEventPoints(final Graphics g) {
-		final List<EventPoint> points = chartData.currentEventPoints();
-		final List<Integer> selectedIds = selectionManager.getSelectedIds(PositionType.EVENT_POINT);
+		final List<EventPoint> points = chartData.eventPoints(chartData.defaultEditPlace());
+		final List<Integer> selectedIds = selectionManager.getSelectedIds(chartData.defaultEditPlace(),
+				PositionType.EVENT_POINT);
 		final ImmutableBeatsMap beats = chartData.beats();
 		final double maxTime = getMaxPhraseTime();
 		g.setColor(ColorLabel.SELECT.color());
@@ -269,7 +272,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 		final int x0 = timeToPosition(position);
 		final int x1 = timeToPosition(position + length);
 		final int y0 = 2 * chartMapHeightMultiplier + 1
-				+ getStringPosition(string, chartData.currentStrings()) * chartMapHeightMultiplier;
+				+ getStringPosition(string, chartData.strings()) * chartMapHeightMultiplier;
 		g.drawRect(x0 - 1, y0 - 1, 2, chartMapHeightMultiplier + 1);
 
 		if (x1 > x0 + 1) {
@@ -279,12 +282,12 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 	}
 
 	private void drawNote(final Graphics g, final int string, final double position, final double length) {
-		g.setColor(getStringBasedColor(StringColorLabelType.NOTE, string, chartData.currentStrings()));
+		g.setColor(getStringBasedColor(StringColorLabelType.NOTE, string, chartData.strings()));
 
 		final int x0 = timeToPosition(position);
 		final int x1 = timeToPosition(position + length);
 		final int y0 = 2 * chartMapHeightMultiplier + 1
-				+ getStringPosition(string, chartData.currentStrings()) * chartMapHeightMultiplier;
+				+ getStringPosition(string, chartData.strings()) * chartMapHeightMultiplier;
 		final int y1 = y0 + chartMapHeightMultiplier - 1;
 		g.drawLine(x0, y0, x0, y1);
 		if (x1 > x0) {
@@ -294,8 +297,9 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 
 	private void drawNotes(final Graphics g) {
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<ChordOrNote> sounds = chartData.currentArrangementLevel().sounds;
-		final Set<Integer> selectedIds = new HashSet<>(selectionManager.getSelectedIds(PositionType.GUITAR_NOTE));
+		final List<ChordOrNote> sounds = chartData.sounds();
+		final Set<Integer> selectedIds = new HashSet<>(
+				selectionManager.getSelectedIds(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE));
 		final List<ChordOrNote> selectedSounds = new ArrayList<>(selectedIds.size());
 
 		for (int i = 0; i < sounds.size(); i++) {
@@ -364,7 +368,7 @@ public class ChartMap extends Component implements Initiable, MouseListener, Mou
 
 	@Override
 	public void init() {
-		setSize(charterFrame.getWidth(), chartMapHeight);
+		setSize(charterFrame.getWidth(), DrawerUtils.constants(chartData).chartMapHeight);
 
 		setFocusable(false);
 		addMouseListener(this);

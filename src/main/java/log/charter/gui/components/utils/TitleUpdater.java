@@ -20,12 +20,12 @@ public class TitleUpdater {
 	}
 
 	private String getVocalPathTitlePart() {
-		final VocalPath vocalPath = chartData.currentVocals();
+		final VocalPath vocalPath = chartData.vocals();
 		return vocalPath.getName(chartData.currentVocals);
 	}
 
 	private String getArrangementTitlePart() {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		final String arrangementName = arrangement.getTypeNameLabel(chartData.currentArrangement);
 		final String tuning = arrangement.getTuningName("%s - %s");
 

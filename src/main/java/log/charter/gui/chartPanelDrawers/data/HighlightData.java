@@ -4,7 +4,7 @@ import static java.lang.Math.abs;
 import static java.lang.Math.min;
 import static java.util.Arrays.asList;
 import static log.charter.data.types.PositionType.BEAT;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.yToString;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 import static log.charter.util.CollectionUtils.contains;
 import static log.charter.util.CollectionUtils.map;
 import static log.charter.util.ScalingUtils.xToPosition;
@@ -41,17 +41,17 @@ import log.charter.data.song.vocals.Vocal;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.types.SpecialPositionType;
+import log.charter.gui.ChartPanel;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButton;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressData;
+import log.charter.services.mouseAndKeyboard.ChartPanelMouseHandler;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButton;
-import log.charter.services.mouseAndKeyboard.MouseButtonPressReleaseHandler.MouseButtonPressData;
-import log.charter.services.mouseAndKeyboard.MouseHandler;
 import log.charter.services.mouseAndKeyboard.PositionWithStringOrNoteId;
 import log.charter.util.data.Position2D;
 
@@ -297,19 +297,20 @@ public class HighlightData {
 	}
 
 	private static HighlightData getDraggedPositions(final double time, final ChartData chartData,
-			final SelectionManager selectionManager, final MouseButtonPressData press, final int x) {
+			final ChartPanel chartPanel, final SelectionManager selectionManager, final MouseButtonPressData press,
+			final int x) {
 		if (press.highlight.type == PositionType.NONE || press.highlight.type == BEAT
 				|| !press.highlight.existingPosition) {
 			return null;
 		}
 
 		List<Selection<IVirtualConstantPosition>> selectedPositions = selectionManager
-				.getSelected(press.highlight.type);
+				.getSelectedWithTemporary(chartPanel, press.highlight.type);
 
 		if (!contains(selectedPositions, selection -> selection.id == press.highlight.id)) {
 			selectionManager.clear();
-			selectionManager.addSelection(press.highlight.type, press.highlight.id);
-			selectedPositions = selectionManager.getSelected(press.highlight.type);
+			selectionManager.addSelection(chartPanel.editPlace(), press.highlight.type, press.highlight.id);
+			selectedPositions = selectionManager.getSelectedWithTemporary(chartPanel, press.highlight.type);
 		}
 		if (selectedPositions.isEmpty()) {
 			return null;
@@ -339,44 +340,44 @@ public class HighlightData {
 	}
 
 	private static HighlightData getDraggedBeats(final ImmutableBeatsMap beats, final double time,
-			final MouseHandler mouseHandler) {
+			final ChartPanelMouseHandler mouseHandler) {
 		final double position = xToPosition(mouseHandler.getMouseX(), time);
 		return new HighlightData(PositionType.BEAT, new HighlightPosition(beats, position));
 	}
 
 	private static HighlightData getDragHighlight(final double time, final ChartData chartData,
-			final KeyboardHandler keyboardHandler, final ModeManager modeManager,
-			final MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler, final MouseHandler mouseHandler,
+			final ChartPanel chartPanel, final KeyboardHandler keyboardHandler,
 			final SelectionManager selectionManager) {
-		final MouseButtonPressData leftPressPosition = mouseButtonPressReleaseHandler
+		final MouseButtonPressData leftPressPosition = chartPanel.mouseHandler.mouseButtonPressReleaseHandler
 				.getPressPosition(MouseButton.LEFT_BUTTON);
 		if (leftPressPosition == null || leftPressPosition.highlight == null) {
 			return null;
 		}
 
 		if (leftPressPosition.highlight.type == BEAT) {
-			if (modeManager.getMode() != EditMode.TEMPO_MAP) {
+			if (chartPanel.editPlace().editMode != EditMode.TEMPO_MAP) {
 				return null;
 			}
 
-			return getDraggedBeats(chartData.beats(), time, mouseHandler);
+			return getDraggedBeats(chartData.beats(), time, chartPanel.mouseHandler);
 		}
 
-		if (abs(leftPressPosition.position.x - mouseHandler.getMouseX()) > 5 && !keyboardHandler.scrollLock()) {
-			return getDraggedPositions(time, chartData, selectionManager, leftPressPosition, mouseHandler.getMouseX());
+		if (abs(leftPressPosition.position.x - chartPanel.mouseHandler.getMouseX()) > 5
+				&& !keyboardHandler.scrollLock()) {
+			return getDraggedPositions(time, chartData, chartPanel, selectionManager, leftPressPosition,
+					chartPanel.mouseHandler.getMouseX());
 		}
 
 		return null;
 	}
 
-	private static HighlightData getNoteAdditionHighlight(final ImmutableBeatsMap beats, final double time,
-			final HighlightManager highlightManager, final ModeManager modeManager,
-			final MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler, final int x, final int y) {
-		if (modeManager.getMode() != EditMode.GUITAR) {
+	private static HighlightData getNoteAdditionHighlight(final ImmutableBeatsMap beats, final ChartPanel chartPanel,
+			final double time, final HighlightManager highlightManager, final int x, final int y) {
+		if (chartPanel.editPlace().editMode != EditMode.GUITAR) {
 			return null;
 		}
 
-		final MouseButtonPressData pressPosition = mouseButtonPressReleaseHandler
+		final MouseButtonPressData pressPosition = chartPanel.mouseHandler.mouseButtonPressReleaseHandler
 				.getPressPosition(MouseButton.RIGHT_BUTTON);
 		if (pressPosition == null || pressPosition.highlight.type != PositionType.GUITAR_NOTE) {
 			return null;
@@ -388,10 +389,10 @@ public class HighlightData {
 
 		final Position2D startPosition = pressPosition.position;
 		final Position2D endPosition = new Position2D(x, y);
-		final PositionWithIdAndType highlight = highlightManager.getHighlight(x, y, true);
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel, x, y, true);
 
 		final List<PositionWithStringOrNoteId> positionsWithStrings = highlightManager
-				.getPositionsWithStrings(pressXTime, highlight.toPosition(beats).position(), pressY, y);
+				.getPositionsWithStrings(chartPanel, pressXTime, highlight.toPosition(beats).position(), pressY, y);
 		final List<HighlightPosition> dragPositions = map(positionsWithStrings,
 				h -> new HighlightPosition(beats, h.position(beats), 0, null, h.string, false));
 
@@ -400,35 +401,37 @@ public class HighlightData {
 	}
 
 	public static HighlightData getCurrentHighlight(final double time, final ChartData chartData,
-			final GuitarDrawerUtils guitarDrawerUtils, final HighlightManager highlightManager,
-			final KeyboardHandler keyboardHandler, final ModeManager modeManager,
-			final MouseButtonPressReleaseHandler mouseButtonPressReleaseHandler, final MouseHandler mouseHandler,
+			final ChartPanel chartPanel, final GuitarDrawerUtils guitarDrawerUtils,
+			final HighlightManager highlightManager, final KeyboardHandler keyboardHandler,
 			final SelectionManager selectionManager) {
-		if (modeManager.modeIs(EditMode.EMPTY)) {
+		if (chartPanel.editPlace().editMode == EditMode.EMPTY) {
 			return new HighlightData();
 		}
 
-		final HighlightData dragHighlight = getDragHighlight(time, chartData, keyboardHandler, modeManager,
-				mouseButtonPressReleaseHandler, mouseHandler, selectionManager);
+		final DrawerConstants constants = constants(chartData, chartPanel.editPlace());
+
+		final HighlightData dragHighlight = getDragHighlight(time, chartData, chartPanel, keyboardHandler,
+				selectionManager);
 		if (dragHighlight != null) {
 			return dragHighlight;
 		}
 
-		final int x = mouseHandler.getMouseX();
-		final int y = mouseHandler.getMouseY();
-		final HighlightData noteAddDragHighlight = getNoteAdditionHighlight(chartData.beats(), time, highlightManager,
-				modeManager, mouseButtonPressReleaseHandler, x, y);
+		final int x = chartPanel.mouseHandler.getMouseX();
+		final int y = chartPanel.mouseHandler.getMouseY();
+		final HighlightData noteAddDragHighlight = getNoteAdditionHighlight(chartData.beats(), chartPanel, time,
+				highlightManager, x, y);
 		if (noteAddDragHighlight != null) {
 			return noteAddDragHighlight;
 		}
 
-		final PositionWithIdAndType highlight = highlightManager.getHighlight(x, y, false);
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel, x, y, false);
 		if (highlight.specialType != null) {
 			return new HighlightData(highlight.type, highlight.specialType);
 		}
 		if (highlight.existingPosition) {
 			final IdHighlightPosition id = switch (highlight.type) {
-				case GUITAR_NOTE -> new IdHighlightPosition(highlight.id, yToString(y, chartData.currentStrings()));
+				case GUITAR_NOTE -> new IdHighlightPosition(highlight.id,
+						constants.yToString(y, chartData.strings(chartPanel.editPlace())));
 				default -> new IdHighlightPosition(highlight.id);
 			};
 			return new HighlightData(highlight.type, id);
@@ -437,7 +440,7 @@ public class HighlightData {
 		final PositionType type = highlight.type;
 		final double position = highlight.toPosition(chartData.beats()).position();
 		if (highlight.type == PositionType.GUITAR_NOTE) {
-			final int string = yToString(y, chartData.currentStrings());
+			final int string = constants.yToString(y, chartData.strings(chartPanel.editPlace()));
 			return new HighlightData(type, new HighlightPosition(chartData.beats(), position, 0, null, string, false));
 		}
 		if (highlight.type == PositionType.HAND_SHAPE || highlight.type == PositionType.VOCAL) {

@@ -14,6 +14,7 @@ import log.charter.data.song.position.FractionalPosition;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.services.mouseAndKeyboard.HighlightManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
 
@@ -103,12 +104,13 @@ public class BeatsService {
 		}
 	}
 
-	public void dragTempo(final BeatsMap beatsMap, final PositionWithIdAndType pressHighlight, double to) {
+	public void dragTempo(final BeatsMap beatsMap, final ChartPanel chartPanel,
+			final PositionWithIdAndType pressHighlight, double to) {
 		if (!pressHighlight.existingPosition) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final Beat movedBeat = beatsMap.beats.get(pressHighlight.id);
 		final double dragPosition = movedBeat.position();
@@ -144,14 +146,14 @@ public class BeatsService {
 		moveBeats(fromId, offset);
 	}
 
-	public void addBeat() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void addBeat(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (highlight.type != PositionType.BEAT || !highlight.existingPosition
 				|| highlight.id >= chartData.beats().size() - 1) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final double positionFrom = chartData.beats().get(highlight.id).position();
 
@@ -179,14 +181,14 @@ public class BeatsService {
 		moveBeats(fromId, offset);
 	}
 
-	public void addMeasure() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void addMeasure(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (highlight.type != PositionType.BEAT || !highlight.existingPosition
 				|| highlight.id >= chartData.beats().size() - 1) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final int measureStartId = findMeasureStartId(highlight.id);
 		final Beat measureBeat = chartData.beats().get(measureStartId);
@@ -212,13 +214,13 @@ public class BeatsService {
 		moveBeats(fromId, offset);
 	}
 
-	public void removeBeat() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void removeBeat(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (highlight.type != PositionType.BEAT || !highlight.existingPosition) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final int id = highlight.id;
 
@@ -235,13 +237,13 @@ public class BeatsService {
 		moveBeats(fromId, offset);
 	}
 
-	public void removeMeasure() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void removeMeasure(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (highlight.type != PositionType.BEAT || !highlight.existingPosition) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 
 		final int measureStartId = findMeasureStartId(highlight.id);
 		final Beat measureBeat = chartData.beats().get(measureStartId);
@@ -257,13 +259,13 @@ public class BeatsService {
 		chartData.songChart.beatsMap.fixFirstBeatInMeasures();
 	}
 
-	public void toggleAnchor() {
-		final PositionWithIdAndType highlight = highlightManager.getHighlight();
+	public void toggleAnchor(final ChartPanel chartPanel) {
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(chartPanel);
 		if (!highlight.existingPosition || highlight.type != PositionType.BEAT || highlight.id == 0) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartPanel.editPlace());
 		highlight.beat.anchor = !highlight.beat.anchor;
 
 		if (!highlight.beat.anchor) {

@@ -15,6 +15,7 @@ import log.charter.data.config.Localization.Label;
 import log.charter.data.config.ZoomUtils;
 import log.charter.data.config.values.GridConfig;
 import log.charter.data.undoSystem.UndoSystem;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.chartPanelDrawers.common.waveform.WaveFormDrawer;
 import log.charter.gui.components.simple.ChartMap;
@@ -41,12 +42,20 @@ import log.charter.services.data.files.SongFileHandler;
 import log.charter.services.data.files.newProject.NewEmptyProjectCreator;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.services.editModes.GuitarModeHandler;
 import log.charter.services.editModes.ModeManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
-import log.charter.services.mouseAndKeyboard.MouseHandler;
 
 public class ActionHandler implements Initiable {
+	private static interface RunnableWithChartPanel {
+		void runFor(ChartPanel chartPanel);
+	}
+
+	private static interface RunnableWithEditPlace {
+		void runFor(EditPlace editPlace);
+	}
+
 	public static record TypingPart(int value, int part, int totalParts) {
 	}
 
@@ -61,6 +70,7 @@ public class ActionHandler implements Initiable {
 	private ChartTimeHandler chartTimeHandler;
 	private IChartToolbar chartToolbar;
 	private CharterContext charterContext;
+	private ChartPanel chartPanel;
 	private ClapsHandler clapsHandler;
 	private CopyManager copyManager;
 	private CurrentSelectionEditor currentSelectionEditor;
@@ -71,7 +81,6 @@ public class ActionHandler implements Initiable {
 	private KeyboardHandler keyboardHandler;
 	private MetronomeHandler metronomeHandler;
 	private ModeManager modeManager;
-	private MouseHandler mouseHandler;
 	private NewEmptyProjectCreator newEmptyProjectCreator;
 	private RepeatManager repeatManager;
 	private SelectionManager selectionManager;
@@ -202,10 +211,10 @@ public class ActionHandler implements Initiable {
 		switchTo(currentMode, currentPath);
 	}
 
-	private void handleNumber(final int number) {
-		modeManager.getHandler().handleNumber(number);
+	private void handleNumber(final ChartPanel chartPanel, final int number) {
+		modeManager.getHandler(chartPanel.editPlace().editMode).handleNumber(chartPanel, number);
 
-		chartToolbar.updateTypingPartValue();
+		chartToolbar.updateTypingPartValue(chartPanel.editPlace().editMode);
 	}
 
 	private void doubleGridSize() {
@@ -255,7 +264,7 @@ public class ActionHandler implements Initiable {
 		}
 	}
 
-	public void changeLength(final int change) {
+	public void changeLength(final EditPlace editPlace, final int change) {
 		if (chartData.isEmpty) {
 			return;
 		}
@@ -267,11 +276,11 @@ public class ActionHandler implements Initiable {
 				return;
 			}
 
-			if (!selectionManager.selectedAccessor().isSelected()) {
+			if (!selectionManager.selectedAccessor(editPlace).isSelected(editPlace)) {
 				return;
 			}
 
-			modeManager.getHandler().changeLength(change);
+			modeManager.getHandler(editPlace.editMode).changeLength(editPlace, change);
 		} catch (final Exception ex) {
 			Logger.error("Exception on length change", ex);
 		}
@@ -292,18 +301,18 @@ public class ActionHandler implements Initiable {
 		chartToolbar.updateValues();
 	}
 
-	private void switchTypingPart() {
-		switch (modeManager.getMode()) {
+	private void switchTypingPart(final EditPlace editPlace) {
+		switch (editPlace.editMode) {
 			case TEMPO_MAP -> modeManager.getTempoMapModeHandler().switchTypingPart();
 			case GUITAR -> modeManager.getGuitarModeHandler().switchTypingPart();
-			default -> throw new IllegalArgumentException("Unexpected value: " + modeManager.getMode());
+			default -> throw new IllegalArgumentException("Unexpected value: " + editPlace.editMode);
 		}
 
-		chartToolbar.updateTypingPartValue();
+		chartToolbar.updateTypingPartValue(editPlace.editMode);
 	}
 
-	public TypingPart getTypingPart() {
-		return switch (modeManager.getMode()) {
+	public TypingPart getTypingPart(final EditMode editMode) {
+		return switch (editMode) {
 			case TEMPO_MAP -> modeManager.getTempoMapModeHandler().getTypingPart();
 			case GUITAR -> modeManager.getGuitarModeHandler().getTypingPart();
 			default -> new TypingPart(0, 0, 0);
@@ -314,6 +323,8 @@ public class ActionHandler implements Initiable {
 		ZoomUtils.changeZoom(change);
 	}
 
+	private final Map<Action, RunnableWithChartPanel> actionWithChartPanelHandlers = new HashMap<>();
+	private final Map<Action, RunnableWithEditPlace> actionWithEditPlaceHandlers = new HashMap<>();
 	private final Map<Action, Runnable> actionHandlers = new HashMap<>();
 	private final Map<Action, Runnable> actionReleaseHandlers = new HashMap<>();
 
@@ -324,8 +335,8 @@ public class ActionHandler implements Initiable {
 		actionHandlers.put(Action.ADD_GRID_TRIPLET, this::addGridTriplet);
 		actionHandlers.put(Action.ARRANGEMENT_NEXT, this::nextArrangement);
 		actionHandlers.put(Action.ARRANGEMENT_PREVIOUS, this::previousArrangement);
-		actionHandlers.put(Action.BEAT_ADD, beatsService::addBeat);
-		actionHandlers.put(Action.BEAT_REMOVE, beatsService::removeBeat);
+		actionWithChartPanelHandlers.put(Action.BEAT_ADD, beatsService::addBeat);
+		actionWithChartPanelHandlers.put(Action.BEAT_REMOVE, beatsService::removeBeat);
 		actionHandlers.put(Action.BOOKMARK_0, () -> bookmark(0));
 		actionHandlers.put(Action.BOOKMARK_1, () -> bookmark(1));
 		actionHandlers.put(Action.BOOKMARK_2, () -> bookmark(2));
@@ -336,163 +347,172 @@ public class ActionHandler implements Initiable {
 		actionHandlers.put(Action.BOOKMARK_7, () -> bookmark(7));
 		actionHandlers.put(Action.BOOKMARK_8, () -> bookmark(8));
 		actionHandlers.put(Action.BOOKMARK_9, () -> bookmark(9));
-		actionHandlers.put(Action.BPM_DOUBLE, bpmDoubler::doubleBPM);
-		actionHandlers.put(Action.BPM_HALVE, bpmHalver::halveBPM);
+		actionWithChartPanelHandlers.put(Action.BPM_DOUBLE, bpmDoubler::doubleBPM);
+		actionWithChartPanelHandlers.put(Action.BPM_HALVE, bpmHalver::halveBPM);
 		actionHandlers.put(Action.CHANGE_GRID, chartToolbar::focusGrid);
-		actionHandlers.put(Action.CHANGE_TO_POWER_CHORD_BIG, guitarSoundsHandler::changeToPowerChordBig);
-		actionHandlers.put(Action.CHANGE_TO_POWER_CHORD_SMALL, guitarSoundsHandler::changeToPowerChordSmall);
-		actionHandlers.put(Action.COPY, copyManager::copy);
-		actionHandlers.put(Action.CUT, copyManager::cut);
-		actionHandlers.put(Action.DECREASE_LENGTH, () -> changeLength(-1));
-		actionHandlers.put(Action.DECREASE_LENGTH_FAST, () -> changeLength(-4));
-		actionHandlers.put(Action.DELETE, chartItemsHandler::delete);
-		actionHandlers.put(Action.DELETE_RELATED, chartItemsHandler::deleteRelated);
+		actionWithEditPlaceHandlers.put(Action.CHANGE_TO_POWER_CHORD_BIG, guitarSoundsHandler::changeToPowerChordBig);
+		actionWithEditPlaceHandlers.put(Action.CHANGE_TO_POWER_CHORD_SMALL,
+				guitarSoundsHandler::changeToPowerChordSmall);
+		actionWithEditPlaceHandlers.put(Action.COPY, copyManager::copy);
+		actionWithEditPlaceHandlers.put(Action.CUT, copyManager::cut);
+		actionWithEditPlaceHandlers.put(Action.DECREASE_LENGTH, editPlace -> changeLength(editPlace, -1));
+		actionWithEditPlaceHandlers.put(Action.DECREASE_LENGTH_FAST, editPlace -> changeLength(editPlace, -4));
+		actionWithEditPlaceHandlers.put(Action.DELETE, chartItemsHandler::delete);
+		actionWithEditPlaceHandlers.put(Action.DELETE_RELATED, chartItemsHandler::deleteRelated);
 		actionHandlers.put(Action.DOUBLE_GRID, this::doubleGridSize);
-		actionHandlers.put(Action.EDIT_VOCALS, vocalsHandler::editVocals);
+		actionWithEditPlaceHandlers.put(Action.EDIT_VOCALS, vocalsHandler::editVocals);
 		actionHandlers.put(Action.EXIT, charterContext::exit);
-		actionHandlers.put(Action.FINGER_1, () -> guitarSoundsHandler.setFinger(1));
-		actionHandlers.put(Action.FINGER_2, () -> guitarSoundsHandler.setFinger(2));
-		actionHandlers.put(Action.FINGER_3, () -> guitarSoundsHandler.setFinger(3));
-		actionHandlers.put(Action.FINGER_4, () -> guitarSoundsHandler.setFinger(4));
-		actionHandlers.put(Action.FINGER_T, () -> guitarSoundsHandler.setFinger(0));
+		actionWithEditPlaceHandlers.put(Action.FINGER_1, editPlace -> guitarSoundsHandler.setFinger(editPlace, 1));
+		actionWithEditPlaceHandlers.put(Action.FINGER_2, editPlace -> guitarSoundsHandler.setFinger(editPlace, 2));
+		actionWithEditPlaceHandlers.put(Action.FINGER_3, editPlace -> guitarSoundsHandler.setFinger(editPlace, 3));
+		actionWithEditPlaceHandlers.put(Action.FINGER_4, editPlace -> guitarSoundsHandler.setFinger(editPlace, 4));
+		actionWithEditPlaceHandlers.put(Action.FINGER_T, editPlace -> guitarSoundsHandler.setFinger(editPlace, 0));
 		actionHandlers.put(Action.HALVE_GRID, this::halveGridSize);
-		actionHandlers.put(Action.INCREASE_LENGTH, () -> changeLength(1));
-		actionHandlers.put(Action.INCREASE_LENGTH_FAST, () -> changeLength(4));
-		actionHandlers.put(Action.INSERT_EVENT_POINT, guitarModeHandler::insertEventPoint);
-		actionHandlers.put(Action.INSERT_FHP, guitarModeHandler::insertFHP);
-		actionHandlers.put(Action.INSERT_HAND_SHAPE, guitarModeHandler::insertHandShape);
-		actionHandlers.put(Action.INSERT_SHOWLIGHT, showlightsHandler::insertShowlight);
-		actionHandlers.put(Action.INSERT_TONE_CHANGE, guitarModeHandler::insertToneChange);
-		actionHandlers.put(Action.INSERT_VOCAL, vocalsHandler::insertVocal);
-		actionHandlers.put(Action.MARK_HAND_SHAPE, handShapesHandler::markHandShape);
-		actionHandlers.put(Action.MEASURE_ADD, beatsService::addMeasure);
-		actionHandlers.put(Action.MEASURE_REMOVE, beatsService::removeMeasure);
-		actionHandlers.put(Action.MOVE_STRING_DOWN, () -> guitarSoundsHandler.moveStringsWithFretChange(-1));
-		actionHandlers.put(Action.MOVE_STRING_DOWN_SIMPLE, () -> guitarSoundsHandler.moveStringsWithoutFretChange(-1));
-		actionHandlers.put(Action.MOVE_STRING_UP, () -> guitarSoundsHandler.moveStringsWithFretChange(1));
-		actionHandlers.put(Action.MOVE_STRING_UP_SIMPLE, () -> guitarSoundsHandler.moveStringsWithoutFretChange(1));
-		actionHandlers.put(Action.MOVE_FRET_DOWN, () -> guitarSoundsHandler.moveFret(-1));
-		actionHandlers.put(Action.MOVE_FRET_DOWN_OCTAVE, () -> guitarSoundsHandler.moveFret(-12));
-		actionHandlers.put(Action.MOVE_FRET_UP, () -> guitarSoundsHandler.moveFret(1));
-		actionHandlers.put(Action.MOVE_FRET_UP_OCTAVE, () -> guitarSoundsHandler.moveFret(12));
+		actionWithEditPlaceHandlers.put(Action.INCREASE_LENGTH, editPlace -> changeLength(editPlace, 1));
+		actionWithEditPlaceHandlers.put(Action.INCREASE_LENGTH_FAST, editPlace -> changeLength(editPlace, 4));
+		actionWithEditPlaceHandlers.put(Action.INSERT_EVENT_POINT, guitarModeHandler::insertEventPoint);
+		actionWithEditPlaceHandlers.put(Action.INSERT_FHP, guitarModeHandler::insertFHP);
+		actionWithEditPlaceHandlers.put(Action.INSERT_HAND_SHAPE, guitarModeHandler::insertHandShape);
+		actionWithEditPlaceHandlers.put(Action.INSERT_SHOWLIGHT, showlightsHandler::insertShowlight);
+		actionWithEditPlaceHandlers.put(Action.INSERT_TONE_CHANGE, guitarModeHandler::insertToneChange);
+		actionWithEditPlaceHandlers.put(Action.INSERT_VOCAL, vocalsHandler::insertVocal);
+		actionWithEditPlaceHandlers.put(Action.MARK_HAND_SHAPE, handShapesHandler::markHandShape);
+		actionWithChartPanelHandlers.put(Action.MEASURE_ADD, beatsService::addMeasure);
+		actionWithChartPanelHandlers.put(Action.MEASURE_REMOVE, beatsService::removeMeasure);
+		actionWithEditPlaceHandlers.put(Action.MOVE_STRING_DOWN,
+				editPlace -> guitarSoundsHandler.moveStringsWithFretChange(editPlace, -1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_STRING_DOWN_SIMPLE,
+				editPlace -> guitarSoundsHandler.moveStringsWithoutFretChange(editPlace, -1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_STRING_UP,
+				editPlace -> guitarSoundsHandler.moveStringsWithFretChange(editPlace, 1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_STRING_UP_SIMPLE,
+				editPlace -> guitarSoundsHandler.moveStringsWithoutFretChange(editPlace, 1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_FRET_DOWN,
+				editPlace -> guitarSoundsHandler.moveFret(editPlace, -1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_FRET_DOWN_OCTAVE,
+				editPlace -> guitarSoundsHandler.moveFret(editPlace, -12));
+		actionWithEditPlaceHandlers.put(Action.MOVE_FRET_UP, editPlace -> guitarSoundsHandler.moveFret(editPlace, 1));
+		actionWithEditPlaceHandlers.put(Action.MOVE_FRET_UP_OCTAVE,
+				editPlace -> guitarSoundsHandler.moveFret(editPlace, 12));
 		actionHandlers.put(Action.MOVE_TO_END, chartTimeHandler::moveToEnd);
-		actionHandlers.put(Action.MOVE_TO_FIRST_ITEM, chartTimeHandler::moveToFirstItem);
-		actionHandlers.put(Action.MOVE_TO_LAST_ITEM, chartTimeHandler::moveToLastItem);
+		actionWithEditPlaceHandlers.put(Action.MOVE_TO_FIRST_ITEM, chartTimeHandler::moveToFirstItem);
+		actionWithEditPlaceHandlers.put(Action.MOVE_TO_LAST_ITEM, chartTimeHandler::moveToLastItem);
 		actionHandlers.put(Action.MOVE_TO_START, chartTimeHandler::moveToBeginning);
 		actionHandlers.put(Action.NEW_PROJECT, newEmptyProjectCreator::newProject);
 		actionHandlers.put(Action.NEXT_BEAT, chartTimeHandler::moveToNextBeat);
 		actionHandlers.put(Action.NEXT_GRID_POSITION, chartTimeHandler::moveToNextGrid);
-		actionHandlers.put(Action.NEXT_ITEM, chartTimeHandler::moveToNextItem);
-		actionHandlers.put(Action.NEXT_ITEM_TYPE, selectionManager::nextItemType);
-		actionHandlers.put(Action.NEXT_ITEM_WITH_SELECT, () -> chartTimeHandler.moveToNextItemWithSelect(false, false));
-		actionHandlers.put(Action.NEXT_ITEM_WITH_SELECT_CTRL,
-				() -> chartTimeHandler.moveToNextItemWithSelect(true, false));
-		actionHandlers.put(Action.NEXT_ITEM_WITH_SELECT_CTRL_SHIFT,
-				() -> chartTimeHandler.moveToNextItemWithSelect(true, true));
-		actionHandlers.put(Action.NEXT_ITEM_WITH_SELECT_SHIFT,
-				() -> chartTimeHandler.moveToNextItemWithSelect(false, true));
-		actionHandlers.put(Action.NUMBER_0, () -> handleNumber(0));
-		actionHandlers.put(Action.NUMBER_1, () -> handleNumber(1));
-		actionHandlers.put(Action.NUMBER_2, () -> handleNumber(2));
-		actionHandlers.put(Action.NUMBER_3, () -> handleNumber(3));
-		actionHandlers.put(Action.NUMBER_4, () -> handleNumber(4));
-		actionHandlers.put(Action.NUMBER_5, () -> handleNumber(5));
-		actionHandlers.put(Action.NUMBER_6, () -> handleNumber(6));
-		actionHandlers.put(Action.NUMBER_7, () -> handleNumber(7));
-		actionHandlers.put(Action.NUMBER_8, () -> handleNumber(8));
-		actionHandlers.put(Action.NUMBER_9, () -> handleNumber(9));
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM, chartTimeHandler::moveToNextItem);
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM_TYPE, selectionManager::nextItemType);
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM_WITH_SELECT,
+				editPlace -> chartTimeHandler.moveToNextItemWithSelect(editPlace, false, false));
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM_WITH_SELECT_CTRL,
+				editPlace -> chartTimeHandler.moveToNextItemWithSelect(editPlace, true, false));
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM_WITH_SELECT_CTRL_SHIFT,
+				editPlace -> chartTimeHandler.moveToNextItemWithSelect(editPlace, true, true));
+		actionWithEditPlaceHandlers.put(Action.NEXT_ITEM_WITH_SELECT_SHIFT,
+				editPlace -> chartTimeHandler.moveToNextItemWithSelect(editPlace, false, true));
+		for (int i = 0; i < 10; i++) {
+			final int number = i;
+			final Action action = Action.valueOf("NUMBER_" + number);
+			actionWithChartPanelHandlers.put(action, chartPanel -> handleNumber(chartPanel, number));
+		}
 		actionHandlers.put(Action.OPEN_PROJECT, songFileHandler::open);
-		actionHandlers.put(Action.PASTE, copyManager::paste);
-		actionHandlers.put(Action.PLACE_LYRIC_FROM_TEXT, vocalsHandler::placeLyricFromText);
+		actionWithEditPlaceHandlers.put(Action.PASTE, copyManager::paste);
+		actionWithEditPlaceHandlers.put(Action.PLACE_LYRIC_FROM_TEXT, vocalsHandler::placeLyricFromText);
 		actionHandlers.put(Action.PLAY_AUDIO, audioHandler::togglePlaySetSpeed);
 		actionHandlers.put(Action.PREVIOUS_BEAT, chartTimeHandler::moveToPreviousBeat);
 		actionHandlers.put(Action.PREVIOUS_GRID_POSITION, chartTimeHandler::moveToPreviousGrid);
-		actionHandlers.put(Action.PREVIOUS_ITEM, chartTimeHandler::moveToPreviousItem);
-		actionHandlers.put(Action.PREVIOUS_ITEM_TYPE, selectionManager::previousItemType);
-		actionHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT,
-				() -> chartTimeHandler.moveToPreviousItemWithSelect(false, false));
-		actionHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_CTRL,
-				() -> chartTimeHandler.moveToPreviousItemWithSelect(true, false));
-		actionHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_CTRL_SHIFT,
-				() -> chartTimeHandler.moveToPreviousItemWithSelect(true, true));
-		actionHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_SHIFT,
-				() -> chartTimeHandler.moveToPreviousItemWithSelect(false, true));
-		actionHandlers.put(Action.REDO, undoSystem::redo);
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM, chartTimeHandler::moveToPreviousItem);
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM_TYPE, selectionManager::previousItemType);
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT,
+				editPlace -> chartTimeHandler.moveToPreviousItemWithSelect(editPlace, false, false));
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_CTRL,
+				editPlace -> chartTimeHandler.moveToPreviousItemWithSelect(editPlace, true, false));
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_CTRL_SHIFT,
+				editPlace -> chartTimeHandler.moveToPreviousItemWithSelect(editPlace, true, true));
+		actionWithEditPlaceHandlers.put(Action.PREVIOUS_ITEM_WITH_SELECT_SHIFT,
+				editPlace -> chartTimeHandler.moveToPreviousItemWithSelect(editPlace, false, true));
+		actionWithEditPlaceHandlers.put(Action.REDO, undoSystem::redo);
 		actionHandlers.put(Action.REMOVE_GRID_TRIPLET, this::removeGridTriplet);
 		actionHandlers.put(Action.SAVE_PROJECT, songFileHandler::save);
 		actionHandlers.put(Action.SAVE_PROJECT_AS, songFileHandler::saveAs);
-		actionHandlers.put(Action.SELECT_ALL, selectionManager::selectAll);
-		actionHandlers.put(Action.SELECT_LIKE, guitarSoundsHandler::selectLike);
-		actionHandlers.put(Action.SET_HAND_SHAPE_TEMPLATE_ON_CHORDS, guitarSoundsHandler::setHandShapeTemplateOnChords);
-		actionHandlers.put(Action.SNAP_ALL, chartItemsHandler::snapAll);
-		actionHandlers.put(Action.SNAP_SELECTED, chartItemsHandler::snapSelected);
-		actionHandlers.put(Action.SPECIAL_PASTE, copyManager::specialPaste);
+		actionWithEditPlaceHandlers.put(Action.SELECT_ALL, selectionManager::selectAll);
+		actionWithEditPlaceHandlers.put(Action.SELECT_LIKE, guitarSoundsHandler::selectLike);
+		actionWithEditPlaceHandlers.put(Action.SET_HAND_SHAPE_TEMPLATE_ON_CHORDS,
+				guitarSoundsHandler::setHandShapeTemplateOnChords);
+		actionWithEditPlaceHandlers.put(Action.SNAP_ALL, chartItemsHandler::snapAll);
+		actionWithEditPlaceHandlers.put(Action.SNAP_SELECTED, chartItemsHandler::snapSelected);
+		actionWithEditPlaceHandlers.put(Action.SPECIAL_PASTE, copyManager::specialPaste);
 		actionHandlers.put(Action.SPEED_DECREASE, () -> changeSpeed(-5));
 		actionHandlers.put(Action.SPEED_DECREASE_FAST, () -> changeSpeed(-25));
 		actionHandlers.put(Action.SPEED_INCREASE, () -> changeSpeed(5));
 		actionHandlers.put(Action.SPEED_INCREASE_FAST, () -> changeSpeed(25));
-		actionHandlers.put(Action.STRING_1, () -> currentSelectionEditor.toggleString(0));
-		actionHandlers.put(Action.STRING_2, () -> currentSelectionEditor.toggleString(1));
-		actionHandlers.put(Action.STRING_3, () -> currentSelectionEditor.toggleString(2));
-		actionHandlers.put(Action.STRING_4, () -> currentSelectionEditor.toggleString(3));
-		actionHandlers.put(Action.STRING_5, () -> currentSelectionEditor.toggleString(4));
-		actionHandlers.put(Action.STRING_6, () -> currentSelectionEditor.toggleString(5));
-		actionHandlers.put(Action.STRING_7, () -> currentSelectionEditor.toggleString(6));
-		actionHandlers.put(Action.STRING_8, () -> currentSelectionEditor.toggleString(7));
-		actionHandlers.put(Action.STRING_9, () -> currentSelectionEditor.toggleString(8));
-		actionHandlers.put(Action.SWITCH_TYPING_PART, this::switchTypingPart);
-		actionHandlers.put(Action.TOGGLE_ACCENT, guitarSoundsStatusesHandler::toggleAccent);
-		actionHandlers.put(Action.TOGGLE_ACCENT_INDEPENDENTLY, guitarSoundsStatusesHandler::toggleAccentIndependently);
-		actionHandlers.put(Action.TOGGLE_ANCHOR, beatsService::toggleAnchor);
+		for (int i = 0; i < 9; i++) {
+			final int string = i;
+			final Action action = Action.valueOf("STRING_" + (string + 1));
+			actionHandlers.put(action, () -> currentSelectionEditor.toggleString(string));
+		}
+		actionWithEditPlaceHandlers.put(Action.SWITCH_TYPING_PART, this::switchTypingPart);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_ACCENT, guitarSoundsStatusesHandler::toggleAccent);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_ACCENT_INDEPENDENTLY,
+				guitarSoundsStatusesHandler::toggleAccentIndependently);
+		actionWithChartPanelHandlers.put(Action.TOGGLE_ANCHOR, beatsService::toggleAnchor);
 		actionHandlers.put(Action.TOGGLE_BAND_PASS_FILTER, audioHandler::toggleBandPassFilter);
 		actionHandlers.put(Action.TOGGLE_BORDERLESS_PREVIEW_WINDOW,
 				windowedPreviewHandler::switchBorderlessWindowedPreview);
 		actionHandlers.put(Action.TOGGLE_CLAPS, clapsHandler::toggleClaps);
-		actionHandlers.put(Action.TOGGLE_HARMONIC, guitarSoundsStatusesHandler::toggleHarmonic);
-		actionHandlers.put(Action.TOGGLE_HARMONIC_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_HARMONIC, guitarSoundsStatusesHandler::toggleHarmonic);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_HARMONIC_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::toggleHarmonicIndependently);
 		actionHandlers.put(Action.TOGGLE_HIGH_PASS_FILTER, audioHandler::toggleHighPassFilter);
-		actionHandlers.put(Action.TOGGLE_HOPO, guitarSoundsStatusesHandler::toggleHOPO);
-		actionHandlers.put(Action.TOGGLE_HOPO_INDEPENDENTLY, guitarSoundsStatusesHandler::toggleHOPOIndependently);
-		actionHandlers.put(Action.TOGGLE_IGNORE, guitarSoundsStatusesHandler::toggleIgnore);
-		actionHandlers.put(Action.TOGGLE_IGNORE_INDEPENDENTLY, guitarSoundsStatusesHandler::toggleIgnoreIndependently);
-		actionHandlers.put(Action.TOGGLE_LINK_NEXT, guitarSoundsStatusesHandler::toggleLinkNext);
-		actionHandlers.put(Action.TOGGLE_LINK_NEXT_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_HOPO, guitarSoundsStatusesHandler::toggleHOPO);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_HOPO_INDEPENDENTLY,
+				guitarSoundsStatusesHandler::toggleHOPOIndependently);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_IGNORE, guitarSoundsStatusesHandler::toggleIgnore);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_IGNORE_INDEPENDENTLY,
+				guitarSoundsStatusesHandler::toggleIgnoreIndependently);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_LINK_NEXT, guitarSoundsStatusesHandler::toggleLinkNext);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_LINK_NEXT_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::toggleLinkNextIndependently);
 		actionHandlers.put(Action.TOGGLE_LOW_PASS_FILTER, audioHandler::toggleLowPassFilter);
 		actionHandlers.put(Action.TOGGLE_METRONOME, metronomeHandler::toggleMetronome);
 		actionHandlers.put(Action.TOGGLE_MIDI, audioHandler::toggleMidiNotes);
-		actionHandlers.put(Action.TOGGLE_MUTE, guitarSoundsStatusesHandler::toggleMute);
-		actionHandlers.put(Action.TOGGLE_MUTE_INDEPENDENTLY, guitarSoundsStatusesHandler::toggleMuteIndependently);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_MUTE, guitarSoundsStatusesHandler::toggleMute);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_MUTE_INDEPENDENTLY,
+				guitarSoundsStatusesHandler::toggleMuteIndependently);
 		for (int i = 0; i < 9; i++) {
 			final int string = i;
 			final Action action = Action.valueOf("TOGGLE_NOTE_" + (string + 1));
-			actionHandlers.put(action, () -> guitarModeHandler.toggleString(string));
+			actionWithEditPlaceHandlers.put(action, editPlace -> guitarModeHandler.toggleString(editPlace, string));
 		}
-		actionHandlers.put(Action.TOGGLE_ONLY_BOX, () -> guitarSoundsStatusesHandler.toggleOnlyBox(false));
-		actionHandlers.put(Action.TOGGLE_ONLY_BOX_INDEPENDENTLY, () -> guitarSoundsStatusesHandler.toggleOnlyBox(true));
-		actionHandlers.put(Action.TOGGLE_PASS_NOTES, guitarSoundsStatusesHandler::togglePassNotes);
-		actionHandlers.put(Action.TOGGLE_PASS_NOTES_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_ONLY_BOX,
+				editPlace -> guitarSoundsStatusesHandler.toggleOnlyBox(editPlace, false));
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_ONLY_BOX_INDEPENDENTLY,
+				editPlace -> guitarSoundsStatusesHandler.toggleOnlyBox(editPlace, true));
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_PASS_NOTES, guitarSoundsStatusesHandler::togglePassNotes);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_PASS_NOTES_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::togglePassNotesIndependently);
-		actionHandlers.put(Action.TOGGLE_PHRASE_END, vocalsHandler::togglePhraseEnd);
-		actionHandlers.put(Action.TOGGLE_SLAP_POP, guitarSoundsStatusesHandler::toggleSlapPop);
-		actionHandlers.put(Action.TOGGLE_SLAP_POP_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_PHRASE_END, vocalsHandler::togglePhraseEnd);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_SLAP_POP, guitarSoundsStatusesHandler::toggleSlapPop);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_SLAP_POP_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::toggleSlapPopIndependently);
-		actionHandlers.put(Action.TOGGLE_SPLIT, () -> guitarSoundsStatusesHandler.toggleSplit(false));
-		actionHandlers.put(Action.TOGGLE_SPLIT_INDEPENDENTLY, () -> guitarSoundsStatusesHandler.toggleSplit(true));
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_SPLIT,
+				editPlace -> guitarSoundsStatusesHandler.toggleSplit(editPlace, false));
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_SPLIT_INDEPENDENTLY,
+				editPlace -> guitarSoundsStatusesHandler.toggleSplit(editPlace, true));
 		actionHandlers.put(Action.TOGGLE_PREVIEW_WINDOW, windowedPreviewHandler::switchWindowedPreview);
 		actionHandlers.put(Action.TOGGLE_REPEAT_START, repeatManager::toggleRepeatStart);
 		actionHandlers.put(Action.TOGGLE_REPEAT_END, repeatManager::toggleRepeatEnd);
 		actionHandlers.put(Action.TOGGLE_REPEATER, repeatManager::toggle);
-		actionHandlers.put(Action.TOGGLE_TREMOLO, guitarSoundsStatusesHandler::toggleTremolo);
-		actionHandlers.put(Action.TOGGLE_TREMOLO_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_TREMOLO, guitarSoundsStatusesHandler::toggleTremolo);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_TREMOLO_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::toggleTremoloIndependently);
-		actionHandlers.put(Action.TOGGLE_VIBRATO, guitarSoundsStatusesHandler::toggleVibrato);
-		actionHandlers.put(Action.TOGGLE_VIBRATO_INDEPENDENTLY,
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_VIBRATO, guitarSoundsStatusesHandler::toggleVibrato);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_VIBRATO_INDEPENDENTLY,
 				guitarSoundsStatusesHandler::toggleVibratoIndependently);
 		actionHandlers.put(Action.TOGGLE_WAVEFORM_GRAPH, waveFormDrawer::toggle);
-		actionHandlers.put(Action.TOGGLE_WORD_PART, vocalsHandler::toggleWordPart);
-		actionHandlers.put(Action.UNDO, undoSystem::undo);
+		actionWithEditPlaceHandlers.put(Action.TOGGLE_WORD_PART, vocalsHandler::toggleWordPart);
+		actionWithEditPlaceHandlers.put(Action.UNDO, undoSystem::undo);
 		actionHandlers.put(Action.ZOOM_IN, () -> changeZoom(1));
 		actionHandlers.put(Action.ZOOM_IN_FAST, () -> changeZoom(16));
 		actionHandlers.put(Action.ZOOM_OUT, () -> changeZoom(-1));
@@ -575,14 +595,18 @@ public class ActionHandler implements Initiable {
 			Action.ZOOM_OUT, //
 			Action.ZOOM_OUT_FAST);
 
-	public void fireAction(final Action action) {
+	public void fireAction(ChartPanel firingPanel, final Action action) {
+		if (firingPanel == null) {
+			firingPanel = chartPanel;
+		}
+
 		try {
-			if (!action.editModes.contains(modeManager.getMode())) {
+			if (!action.editModes.contains(firingPanel.editPlace().editMode)) {
 				return;
 			}
 
 			if (!actionsNotClearingMousePress.contains(action)) {
-				mouseHandler.cancelAllActions();
+				// mouseHandler.cancelAllActions();
 			}
 			if (!actionsNotStoppingAudio.contains(action)) {
 				audioHandler.stopMusic();
@@ -591,10 +615,22 @@ public class ActionHandler implements Initiable {
 			final Runnable actionHandler = actionHandlers.get(action);
 			if (actionHandler != null) {
 				actionHandler.run();
-
-				if (modeManager.getMode() == EditMode.SHOWLIGHTS) {
-					chartData.songChart.refreshShowlightsLists();
+			} else {
+				final RunnableWithChartPanel actionHandlerWithChartHandler = actionWithChartPanelHandlers.get(action);
+				if (actionHandlerWithChartHandler != null) {
+					actionHandlerWithChartHandler.runFor(firingPanel);
+				} else {
+					final RunnableWithEditPlace actionHandlerWithEditPlace = actionWithEditPlaceHandlers.get(action);
+					if (actionHandlerWithEditPlace != null) {
+						actionHandlerWithEditPlace.runFor(firingPanel.editPlace());
+					} else {
+						return;
+					}
 				}
+			}
+
+			if (firingPanel.editPlace().editMode == EditMode.SHOWLIGHTS) {
+				chartData.songChart.refreshShowlightsLists();
 			}
 
 			if (!actionsNotChangingChartMap.contains(action)) {

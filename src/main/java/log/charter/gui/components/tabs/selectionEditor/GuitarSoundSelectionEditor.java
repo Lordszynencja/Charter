@@ -220,17 +220,18 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	}
 
 	private void refreshBendEditorStrings() {
-		final List<ChordOrNote> sounds = selectionManager.getSelectedElements(PositionType.GUITAR_NOTE);
+		final List<ChordOrNote> sounds = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.GUITAR_NOTE);
 		if (sounds.size() == 1) {
 			selectionBendEditor.enableAndSelectStrings(sounds.get(0));
 		}
 	}
 
 	private void changeSelectedToChords() {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		final int templateId = arrangement.getChordTemplateIdWithSave(chordTemplate);
 
-		chartItemsHandler.mapSounds(sound -> sound.asChord(templateId, chordTemplate));
+		chartItemsHandler.mapSounds(chartData.defaultEditPlace(), sound -> sound.asChord(templateId, chordTemplate));
 
 		refreshBendEditorStrings();
 		chordTemplatesEditorTab.refreshTemplates();
@@ -239,10 +240,10 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	private void changeSelectedChordsToNotes() {
 		clearChordName();
 
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		final List<ChordTemplate> chordTemplates = arrangement.chordTemplates;
 
-		chartItemsHandler.mapSounds(sound -> sound.asNote(chordTemplates));
+		chartItemsHandler.mapSounds(chartData.defaultEditPlace(), sound -> sound.asNote(chordTemplates));
 
 		refreshBendEditorStrings();
 	}
@@ -250,10 +251,10 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	private <T, V> Consumer<T> makeChange(final Function<Stream<ChordOrNote>, Stream<V>> filterMapper,
 			final BiConsumer<V, T> onChange) {
 		return t -> {
-			undoSystem.addUndo();
+			undoSystem.addUndo(chartData.defaultEditPlace());
 
 			final Stream<ChordOrNote> stream = selectionManager
-					.<ChordOrNote>getSelectedElements(PositionType.GUITAR_NOTE).stream();
+					.<ChordOrNote>getSelectedElements(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE).stream();
 
 			filterMapper.apply(stream)//
 					.forEach(v -> onChange.accept(v, t));
@@ -283,11 +284,11 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	}
 
 	private void changeLinkNext(final boolean newLinkNext) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
-		final List<ChordOrNote> sounds = chartData.currentArrangementLevel().sounds;
+		final List<ChordOrNote> sounds = chartData.sounds();
 		final List<Selection<ChordOrNote>> selected = selectionManager
-				.<ChordOrNote>getSelected(PositionType.GUITAR_NOTE);
+				.<ChordOrNote>getSelected(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
 
 		for (final Selection<ChordOrNote> selection : selected) {
 			if (selection.selectable.isNote()) {
@@ -317,13 +318,13 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			selectionBendEditor.onChangeSelection(selected.stream().findAny().get().selectable);
 		}
 
-		guitarSoundsStatusesHandler
-				.updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		guitarSoundsStatusesHandler.updateLinkedNotes(chartData.defaultEditPlace(),
+				selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 	}
 
 	private void cleanSlide() {
 		final List<Selection<ChordOrNote>> selected = selectionManager
-				.<ChordOrNote>getSelected(PositionType.GUITAR_NOTE);
+				.<ChordOrNote>getSelected(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
 
 		for (final Selection<ChordOrNote> selection : selected) {
 			if (selection.selectable.isNote()) {
@@ -334,14 +335,14 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			}
 		}
 
-		guitarSoundsStatusesHandler
-				.updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		guitarSoundsStatusesHandler.updateLinkedNotes(chartData.defaultEditPlace(),
+				selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 	}
 
 	private void setSlide(final int newSlideFret) {
-		final List<ChordTemplate> chordTemplates = chartData.currentArrangement().chordTemplates;
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 		final List<Selection<ChordOrNote>> selected = selectionManager
-				.<ChordOrNote>getSelected(PositionType.GUITAR_NOTE);
+				.<ChordOrNote>getSelected(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
 
 		for (final Selection<ChordOrNote> selection : selected) {
 			if (selection.selectable.isNote()) {
@@ -370,12 +371,12 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			}
 		}
 
-		guitarSoundsStatusesHandler
-				.updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		guitarSoundsStatusesHandler.updateLinkedNotes(chartData.defaultEditPlace(),
+				selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 	}
 
 	private void changeSlideFret(final Integer newSlideFret) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
 		if (newSlideFret == null) {
 			cleanSlide();
@@ -390,20 +391,20 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 
 		if (chordTemplate.frets.size() == 0) {
 			final ISelectionAccessor<ChordOrNote> selectionAccessor = selectionManager
-					.accessor(PositionType.GUITAR_NOTE);
-			final List<Integer> selected = selectionAccessor.getSelected()//
+					.accessor(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
+			final List<Integer> selected = selectionAccessor.getSelected(chartData.defaultEditPlace())//
 					.stream()//
 					.map(selection -> selection.id)//
 					.collect(Collectors.toList());
 
 			selectionManager.clear();
-			chartItemsHandler.delete(PositionType.GUITAR_NOTE, selected);
+			chartItemsHandler.delete(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE, selected);
 			return;
 		}
 
@@ -411,7 +412,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		if (chordTemplate.frets.size() == 1) {
 			changeSelectedChordsToNotes();
 
-			selected = selectionManager.getSelected(PositionType.GUITAR_NOTE);
+			selected = selectionManager.getSelected(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
 
 			for (final Entry<Integer, Integer> entry : chordTemplate.frets.entrySet()) {
 				for (final Selection<ChordOrNote> selection : selected) {
@@ -425,7 +426,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			}
 		} else {
 			final int templateId = arrangement.getChordTemplateIdWithSave(chordTemplate);
-			selected = selectionManager.getSelected(PositionType.GUITAR_NOTE);
+			selected = selectionManager.getSelected(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
 
 			for (final Selection<ChordOrNote> selection : selected) {
 				if (selection.selectable.isChord()) {
@@ -436,8 +437,8 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 			changeSelectedToChords();
 		}
 
-		guitarSoundsStatusesHandler
-				.updateLinkedNotes(selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
+		guitarSoundsStatusesHandler.updateLinkedNotes(chartData.defaultEditPlace(),
+				selected.stream().map(s -> s.id).collect(Collectors.toCollection(ArrayList::new)));
 
 		DuplicatedChordTemplatesRemover.remove(arrangement);
 		UnusedChordTemplatesRemover.remove(arrangement);
@@ -527,7 +528,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		final Integer templateId = getSingleValue(selected,
 				sound -> sound.isChord() ? sound.chord().templateId() : null, null);
 		if (templateId != null) {
-			chordTemplate = new ChordTemplate(chartData.currentArrangement().chordTemplates.get(templateId));
+			chordTemplate = new ChordTemplate(chartData.chordTemplates().get(templateId));
 			setCurrentValuesInInputs();
 			return;
 		}
@@ -557,7 +558,7 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 		}
 		;
 
-		final List<SlideInfo> slideInfos = sound.notesWithFrets(chartData.currentChordTemplates())//
+		final List<SlideInfo> slideInfos = sound.notesWithFrets(chartData.chordTemplates())//
 				.filter(n -> n.fret() > 0 && parent.isEdited(n.string()))//
 				.map(n -> new SlideInfo(n.fret(), n.slideTo(), n.unpitchedSlide()))//
 				.collect(Collectors.toList());
@@ -603,7 +604,8 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 	}
 
 	private void updateStringSelectionDependentValues() {
-		final List<ChordOrNote> selected = selectionManager.getSelectedElements(PositionType.GUITAR_NOTE);
+		final List<ChordOrNote> selected = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.GUITAR_NOTE);
 
 		mute.setSelected(getValueFromSelectedStrings(n -> n.mute, n -> n.mute, Mute.NONE, selected));
 		hopo.setSelected(getValueFromSelectedStrings(n -> n.hopo, n -> n.hopo, HOPO.NONE, selected));
@@ -616,7 +618,8 @@ public class GuitarSoundSelectionEditor extends ChordTemplateEditor {
 
 	public void selectionChanged(final ISelectionAccessor<ChordOrNote> selectedChordOrNotesAccessor,
 			final boolean stringsCouldChange) {
-		final List<ChordOrNote> selected = selectionManager.getSelectedElements(PositionType.GUITAR_NOTE);
+		final List<ChordOrNote> selected = selectionManager.getSelectedElements(chartData.defaultEditPlace(),
+				PositionType.GUITAR_NOTE);
 		setFretsOnSelectionChange(selected);
 
 		updateStringSelectionDependentValues();

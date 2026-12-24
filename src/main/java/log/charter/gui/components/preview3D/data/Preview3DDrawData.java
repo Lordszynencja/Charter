@@ -42,8 +42,8 @@ public class Preview3DDrawData {
 		this.repeatManager = repeatManager;
 
 		time = chartTimeHandler.time();
-		capo = chartData.currentArrangement().capo;
-		levelFHPs = chartData.currentArrangementLevel().fhps;
+		capo = chartData.arrangement().capo;
+		levelFHPs = chartData.fhps(chartData.defaultEditPlace());
 
 		final double timeTo = time + getVisibility();
 		if (timeTo < songBeats.get(0).position()) {

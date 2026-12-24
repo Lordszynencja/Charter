@@ -10,6 +10,7 @@ public class DebugConfig {
 	public static boolean showFTGraph = false;
 	public static boolean showInputGraph = false;
 	public static boolean enablePitchShifting = false;
+	public static boolean enableExtendedToneList = false;
 
 	public static void init(final String name) {
 		debug(name + ".logging", forBoolean(v -> logging = v, () -> logging, logging));
@@ -19,5 +20,7 @@ public class DebugConfig {
 		debug(name + ".showInputGraph", forBoolean(v -> showInputGraph = v, () -> showInputGraph, showInputGraph));
 		debug(name + ".enablePitchShifting",
 				forBoolean(v -> enablePitchShifting = v, () -> enablePitchShifting, enablePitchShifting));
+		debug(name + ".enableExtendedToneList",
+				forBoolean(v -> enableExtendedToneList = v, () -> enableExtendedToneList, enableExtendedToneList));
 	}
 }

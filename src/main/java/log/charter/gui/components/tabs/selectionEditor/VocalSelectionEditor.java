@@ -9,6 +9,7 @@ import java.util.List;
 import javax.swing.JCheckBox;
 import javax.swing.JTextField;
 
+import log.charter.data.ChartData;
 import log.charter.data.config.Localization.Label;
 import log.charter.data.song.vocals.Vocal;
 import log.charter.data.song.vocals.Vocal.VocalFlag;
@@ -23,6 +24,7 @@ import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
 
 public class VocalSelectionEditor extends SelectionEditorPart<Vocal> {
+	private ChartData chartData;
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
@@ -64,21 +66,21 @@ public class VocalSelectionEditor extends SelectionEditorPart<Vocal> {
 	}
 
 	private void changeText(final String newText) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
-		for (final Selection<Vocal> selection : selectionManager.getSelectedVocals()) {
+		for (final Selection<Vocal> selection : selectionManager.getSelectedVocals(chartData.defaultEditPlace())) {
 			selection.selectable.text(newText);
 		}
 	}
 
 	private void setFlag(final VocalFlag flag) {
-		for (final Selection<Vocal> selection : selectionManager.getSelectedVocals()) {
+		for (final Selection<Vocal> selection : selectionManager.getSelectedVocals(chartData.defaultEditPlace())) {
 			selection.selectable.flag(flag);
 		}
 	}
 
 	private void changeWordPart(final boolean newWordPart) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 		if (newWordPart) {
 			vocalPhraseEnd.field.setEnabled(false);
 			vocalPhraseEnd.field.setSelected(false);
@@ -90,7 +92,7 @@ public class VocalSelectionEditor extends SelectionEditorPart<Vocal> {
 	}
 
 	private void changePhraseEnd(final boolean newPhraseEnd) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 		if (newPhraseEnd) {
 			vocalWordPart.field.setEnabled(false);
 			vocalWordPart.field.setSelected(false);

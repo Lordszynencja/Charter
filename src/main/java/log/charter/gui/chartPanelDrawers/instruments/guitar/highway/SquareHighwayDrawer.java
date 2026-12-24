@@ -30,8 +30,8 @@ import log.charter.util.data.IntRange;
 import log.charter.util.data.Position2D;
 
 class SquareHighwayDrawer extends DefaultHighwayDrawer {
-	public SquareHighwayDrawer(final Graphics2D g, final int strings, final double time) {
-		super(g, strings, time);
+	public SquareHighwayDrawer(final Graphics2D g, final boolean bass, final int strings, final double time) {
+		super(g, bass, strings, time);
 	}
 
 	@Override

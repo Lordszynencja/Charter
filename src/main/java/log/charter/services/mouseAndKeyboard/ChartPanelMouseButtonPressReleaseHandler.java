@@ -7,9 +7,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 import log.charter.data.types.PositionWithIdAndType;
+import log.charter.gui.ChartPanel;
 import log.charter.util.data.Position2D;
 
-public class MouseButtonPressReleaseHandler {
+public class ChartPanelMouseButtonPressReleaseHandler {
 	public enum MouseButton {
 		LEFT_BUTTON, //
 		RIGHT_BUTTON;
@@ -60,15 +61,22 @@ public class MouseButtonPressReleaseHandler {
 		}
 	}
 
+	private final ChartPanel parentChartPanel;
+
 	private HighlightManager highlightManager;
 
 	private final Map<MouseButton, MouseButtonPressData> pressedButtons = new HashMap<>();
+
+	public ChartPanelMouseButtonPressReleaseHandler(final ChartPanel parentChartPanel) {
+		this.parentChartPanel = parentChartPanel;
+	}
 
 	public void press(final MouseEvent e) {
 		final MouseButton button = MouseButton.fromEvent(e);
 		if (button != null) {
 			final Position2D position = new Position2D(e.getX(), e.getY());
-			final PositionWithIdAndType highlight = highlightManager.getHighlight(position.x, position.y, true);
+			final PositionWithIdAndType highlight = highlightManager.getHighlight(parentChartPanel, position.x,
+					position.y, true);
 			final MouseButtonPressData pressData = new MouseButtonPressData(button, position, highlight);
 			pressedButtons.put(button, pressData);
 		}
@@ -89,7 +97,8 @@ public class MouseButtonPressReleaseHandler {
 			return null;
 		}
 
-		final PositionWithIdAndType highlight = highlightManager.getHighlight(e.getX(), e.getY(), true);
+		final PositionWithIdAndType highlight = highlightManager.getHighlight(parentChartPanel, e.getX(), e.getY(),
+				true);
 		return new MouseButtonPressReleaseData(pressData, highlight, e.getX(), e.getY());
 	}
 

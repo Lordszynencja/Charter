@@ -65,7 +65,7 @@ public class Preview3DLyricsDrawer {
 	}
 
 	private String getLineFromTo(final int startingId, final int endingId) {
-		final List<Vocal> vocals = chartData.currentVocals().vocals;
+		final List<Vocal> vocals = chartData.vocals().vocals;
 		String text = "";
 		for (int i = startingId; i <= endingId; i++) {
 			final Vocal vocal = vocals.get(i);
@@ -77,7 +77,7 @@ public class Preview3DLyricsDrawer {
 
 	private void drawCurrentLine(final ShadersHolder shadersHolder, final double time, final double aspectRatio,
 			final double textSizeMultiplier) {
-		final List<Vocal> vocals = chartData.currentVocals().vocals;
+		final List<Vocal> vocals = chartData.vocals().vocals;
 		final Integer currentVocalId = lastBefore(vocals, FractionalPosition.fromTime(chartData.beats(), time))
 				.findId();
 		if (currentVocalId == null) {
@@ -101,7 +101,7 @@ public class Preview3DLyricsDrawer {
 
 	private void drawNextLine(final ShadersHolder shadersHolder, final double time, final double aspectRatio,
 			final double textSizeMultiplier) {
-		final List<Vocal> vocals = chartData.currentVocals().vocals;
+		final List<Vocal> vocals = chartData.vocals().vocals;
 		final Integer currentVocalId = lastBefore(vocals, FractionalPosition.fromTime(chartData.beats(), time))
 				.findId();
 

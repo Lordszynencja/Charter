@@ -27,6 +27,7 @@ import log.charter.data.types.PositionType;
 import log.charter.services.Action;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.services.editModes.ModeManager;
 import log.charter.services.mouseAndKeyboard.KeyboardHandler;
 import log.charter.util.CollectionUtils;
@@ -170,26 +171,27 @@ public class ChartTimeHandler {
 		return ScalingUtils.xToPosition(x, time());
 	}
 
-	private Pair<PositionType, List<? extends IVirtualConstantPosition>> getCurrentItemsWithType() {
-		PositionType selectedType = selectionManager.selectedType();
+	private Pair<PositionType, List<? extends IVirtualConstantPosition>> getCurrentItemsWithType(
+			final EditPlace editPlace) {
+		PositionType selectedType = selectionManager.selectedType(editPlace);
 		if (selectedType == PositionType.NONE) {
-			selectedType = selectionManager.selectedEmpty();
+			selectedType = selectionManager.selectedEmpty(editPlace);
 		}
 		if (selectedType != PositionType.NONE) {
-			return new Pair<>(selectedType, selectedType.getPositions(chartData));
+			return new Pair<>(selectedType, selectedType.getPositions(chartData, editPlace));
 		}
 
-		return switch (modeManager.getMode()) {
-			case GUITAR -> new Pair<>(PositionType.GUITAR_NOTE, chartData.currentSounds());
+		return switch (editPlace.editMode) {
+			case GUITAR -> new Pair<>(PositionType.GUITAR_NOTE, chartData.sounds(editPlace));
 			case TEMPO_MAP -> new Pair<>(PositionType.BEAT, chartData.songChart.beatsMap.beats);
 			case SHOWLIGHTS -> new Pair<>(PositionType.SHOWLIGHT, chartData.showlights());
-			case VOCALS -> new Pair<>(PositionType.VOCAL, chartData.currentVocals().vocals);
+			case VOCALS -> new Pair<>(PositionType.VOCAL, chartData.vocals(editPlace).vocals);
 			default -> new Pair<>(PositionType.NONE, new ArrayList<>());
 		};
 	}
 
-	private List<? extends IVirtualConstantPosition> getCurrentItems() {
-		return getCurrentItemsWithType().b;
+	private List<? extends IVirtualConstantPosition> getCurrentItems(final EditPlace editPlace) {
+		return getCurrentItemsWithType(editPlace).b;
 	}
 
 	public void moveToBeginning() {
@@ -231,8 +233,8 @@ public class ChartTimeHandler {
 	}
 
 	@SuppressWarnings("unchecked")
-	public void moveToPreviousItem() {
-		final List<? extends IVirtualConstantPosition> currentItems = getCurrentItems();
+	public void moveToPreviousItem(final EditPlace editPlace) {
+		final List<? extends IVirtualConstantPosition> currentItems = getCurrentItems(editPlace);
 		if (currentItems.isEmpty()) {
 			return;
 		}
@@ -244,8 +246,9 @@ public class ChartTimeHandler {
 		}
 	}
 
-	public void moveToPreviousItemWithSelect(final boolean ctrl, final boolean shift) {
-		final Pair<PositionType, List<? extends IVirtualConstantPosition>> currentItems = getCurrentItemsWithType();
+	public void moveToPreviousItemWithSelect(final EditPlace editPlace, final boolean ctrl, final boolean shift) {
+		final Pair<PositionType, List<? extends IVirtualConstantPosition>> currentItems = getCurrentItemsWithType(
+				editPlace);
 		if (currentItems.b.isEmpty()) {
 			return;
 		}
@@ -266,8 +269,8 @@ public class ChartTimeHandler {
 		selectionManager.addSelectionwithModifiers(currentItems.a, lastIdBefore, ctrl, shift);
 	}
 
-	public void moveToFirstItem() {
-		final List<? extends IVirtualConstantPosition> items = getCurrentItems();
+	public void moveToFirstItem(final EditPlace editPlace) {
+		final List<? extends IVirtualConstantPosition> items = getCurrentItems(editPlace);
 		if (items.isEmpty()) {
 			return;
 		}
@@ -311,8 +314,8 @@ public class ChartTimeHandler {
 	}
 
 	@SuppressWarnings("unchecked")
-	public void moveToNextItem() {
-		final List<? extends IVirtualConstantPosition> currentItems = getCurrentItems();
+	public void moveToNextItem(final EditPlace editPlace) {
+		final List<? extends IVirtualConstantPosition> currentItems = getCurrentItems(editPlace);
 		if (currentItems.isEmpty()) {
 			return;
 		}
@@ -324,8 +327,9 @@ public class ChartTimeHandler {
 		}
 	}
 
-	public void moveToNextItemWithSelect(final boolean ctrl, final boolean shift) {
-		final Pair<PositionType, List<? extends IVirtualConstantPosition>> currentItems = getCurrentItemsWithType();
+	public void moveToNextItemWithSelect(final EditPlace editPlace, final boolean ctrl, final boolean shift) {
+		final Pair<PositionType, List<? extends IVirtualConstantPosition>> currentItems = getCurrentItemsWithType(
+				editPlace);
 		if (currentItems.b.isEmpty()) {
 			return;
 		}
@@ -346,8 +350,8 @@ public class ChartTimeHandler {
 		selectionManager.addSelectionwithModifiers(currentItems.a, nextIdAfter, ctrl, shift);
 	}
 
-	public void moveToLastItem() {
-		final List<? extends IVirtualConstantPosition> items = getCurrentItems();
+	public void moveToLastItem(final EditPlace editPlace) {
+		final List<? extends IVirtualConstantPosition> items = getCurrentItems(editPlace);
 		if (items.isEmpty()) {
 			return;
 		}

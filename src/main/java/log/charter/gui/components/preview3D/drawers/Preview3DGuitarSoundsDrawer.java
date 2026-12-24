@@ -217,7 +217,8 @@ public class Preview3DGuitarSoundsDrawer {
 	}
 
 	private boolean invertBend(final int string) {
-		return string < chartData.currentStrings() - 2 && (string <= 2 || string > chartData.currentStrings() / 2);
+		final int strings = chartData.strings();
+		return string < strings - 2 && (string <= 2 || string > strings / 2);
 	}
 
 	private double getBendValue(final NoteDrawData note, final double t) {
@@ -263,7 +264,7 @@ public class Preview3DGuitarSoundsDrawer {
 			bendValue += sin((t - note.originalPosition) * Math.PI / tailBumpLengthVibrato) * bendHalfstepDistance;
 		}
 
-		return getStringPositionWithBend(note.string, chartData.currentStrings(), bendValue);
+		return getStringPositionWithBend(note.string, chartData.strings(), bendValue);
 	}
 
 	private void drawNoteShadow(final ShadersHolder shadersHolder, final double time, final NoteDrawData note,
@@ -288,7 +289,8 @@ public class Preview3DGuitarSoundsDrawer {
 	}
 
 	private Color getNoteHeadColor(final NoteDrawData note) {
-		return getStringBasedColor(StringColorLabelType.NOTE, note.string, chartData.currentStrings());
+		return getStringBasedColor(StringColorLabelType.NOTE, note.string,
+				chartData.strings());
 	}
 
 	private void drawTexture(final ShadersHolder shadersHolder, final Matrix4 modelMatrix, final double z,
@@ -319,7 +321,8 @@ public class Preview3DGuitarSoundsDrawer {
 		}
 
 		final double x = (getFretPosition(frets.min - 1) + getFretPosition(frets.max)) / 2;
-		final double y = getStringPositionWithBend(note.string, chartData.currentStrings(), note.prebend);
+		final double y = getStringPositionWithBend(note.string, chartData.strings(),
+				note.prebend);
 		final double z = getTimePosition(position - drawData.time) + noteHeadOffset;
 
 		final Matrix4 modelMatrix = moveMatrix(x, y, z);
@@ -506,7 +509,7 @@ public class Preview3DGuitarSoundsDrawer {
 		final BaseShaderDrawData rightEdgeDrawData = shadersHolder.new BaseShaderDrawData();
 
 		final Color tailEdgeColor = getStringBasedColor(StringColorLabelType.NOTE_TAIL, note.string,
-				chartData.currentStrings());
+				chartData.strings());
 		final Color tailInnerColor = setAlpha(tailEdgeColor, 192);
 
 		final List<Double> timeValuesToDraw = getTimeValuesToDrawForNoteTail(note);
@@ -582,7 +585,7 @@ public class Preview3DGuitarSoundsDrawer {
 			l = 0;
 		}
 
-		final double y = getStringPosition(string, chartData.currentStrings());
+		final double y = getStringPosition(string, chartData.strings());
 		final double z = 0;
 
 		final Matrix4 modelMatrix = moveMatrix(x, y, z);
@@ -621,7 +624,7 @@ public class Preview3DGuitarSoundsDrawer {
 		final boolean movedForward = lastTime < time;
 		lastTime = time;
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds();
 		if (!movedForward) {
 			while (lastSound >= sounds.size() || (lastSound >= 0 && sounds.get(lastSound).position(beats) > time)) {
 				lastSound--;
@@ -640,7 +643,7 @@ public class Preview3DGuitarSoundsDrawer {
 	}
 
 	private void addNotesToDraw(final List<SoundDrawObject> objectsToDraw, final Preview3DDrawData drawData) {
-		for (int string = 0; string < chartData.currentStrings(); string++) {
+		for (int string = 0; string < chartData.strings(); string++) {
 			final boolean shouldBendDownwards = invertBend(string);
 
 			final List<NoteDrawData> stringNotes = drawData.notes.notes.get(string);
@@ -654,7 +657,7 @@ public class Preview3DGuitarSoundsDrawer {
 		}
 
 		final ImmutableBeatsMap beats = chartData.beats();
-		final Level level = chartData.currentArrangementLevel();
+		final Level level = chartData.level(chartData.defaultEditPlace());
 
 		final boolean shouldAddNotesByDefault = level.shouldChordShowNotes(beats, lastSound);
 		final ChordNotesVisibility chordNotesVisibility = sound.chord().chordNotesVisibility(shouldAddNotesByDefault);
@@ -662,8 +665,9 @@ public class Preview3DGuitarSoundsDrawer {
 	}
 
 	private void addExplosionsForNotes(final ChordOrNote sound) {
-		sound.notesWithFrets(chartData.currentChordTemplates()).forEach(n -> {
-			if (!ChordOrNote.isLinkedToPrevious(n.string(), lastSound, chartData.currentSounds())) {
+		sound.notesWithFrets(chartData.chordTemplates()).forEach(n -> {
+			if (!ChordOrNote.isLinkedToPrevious(n.string(), lastSound,
+					chartData.sounds())) {
 				explosions.add(new NoteHitDrawObject(n.string(), n.fret()));
 				cameraHandler.shakeCamera(sound.isChord() ? sound.chord().chordNotes.size() : 1);
 			}
@@ -671,8 +675,9 @@ public class Preview3DGuitarSoundsDrawer {
 	}
 
 	private void addExplosionsForStrings(final ChordOrNote sound) {
-		final int size = !sound.isChord() ? 0 : chartData.currentStrings() / 2;
-		for (int i = chartData.currentStrings() - size; i < chartData.currentStrings(); i++) {
+		final int strings = chartData.strings();
+		final int size = !sound.isChord() ? 0 : strings / 2;
+		for (int i = strings - size; i < strings; i++) {
 			explosions.add(new NoteHitDrawObject(i, 0));
 		}
 
@@ -683,7 +688,7 @@ public class Preview3DGuitarSoundsDrawer {
 		final boolean addExplosions = updateLastSound(drawData.time);
 
 		if (SecretsConfig.explosionsEnabled() && addExplosions) {
-			final ChordOrNote sound = chartData.currentSounds().get(lastSound);
+			final ChordOrNote sound = chartData.sounds().get(lastSound);
 			final boolean explosionForNotes = explosionForNotes(sound);
 
 			if (explosionForNotes) {

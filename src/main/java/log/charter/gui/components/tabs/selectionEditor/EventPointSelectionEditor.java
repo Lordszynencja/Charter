@@ -99,7 +99,7 @@ public class EventPointSelectionEditor extends SelectionEditorPart<EventPoint> {
 	private List<String> getPossiblePhraseNames(final String text) {
 		final String query = text.toLowerCase();
 
-		final List<String> phraseNames = chartData.currentArrangement().phrases.keySet().stream()//
+		final List<String> phraseNames = chartData.phrases().keySet().stream()//
 				.filter(phraseName -> !phraseName.equals("COUNT") && !phraseName.equals("END")
 						&& phraseName.toLowerCase().contains(query))//
 				.collect(Collectors.toCollection(ArrayList::new));
@@ -129,15 +129,15 @@ public class EventPointSelectionEditor extends SelectionEditorPart<EventPoint> {
 		if (!phrase.field.getText().equals(newPhrase)) {
 			phrase.field.setTextWithoutUpdate(newPhrase);
 		}
-		if (!chartData.currentArrangement().phrases.containsKey(newPhrase)) {
-			chartData.currentArrangement().phrases.put(newPhrase, new Phrase());
+		if (!chartData.phrases().containsKey(newPhrase)) {
+			chartData.phrases().put(newPhrase, new Phrase());
 		}
 
-		final Phrase phrase = chartData.currentArrangement().phrases.get(newPhrase);
+		final Phrase phrase = chartData.phrases().get(newPhrase);
 		maxLevel.field.setTextWithoutEvent(phrase.maxDifficulty + "");
 		solo.field.setSelected(phrase.solo);
 
-		chartData.currentArrangement().clearPhrases();
+		chartData.arrangement().clearPhrases();
 	}
 
 	private void addPhrase(final CurrentSelectionEditor currentSelectionEditor) {
@@ -157,13 +157,13 @@ public class EventPointSelectionEditor extends SelectionEditorPart<EventPoint> {
 		addUndo();
 
 		for (final EventPoint eventPoint : getItems()) {
-			final Phrase phrase = chartData.currentArrangement().phrases.getOrDefault(eventPoint.phrase, new Phrase());
+			final Phrase phrase = chartData.phrases().getOrDefault(eventPoint.phrase, new Phrase());
 			phrase.maxDifficulty = newMaxLevel;
 		}
 	}
 
 	private IntValueValidator generateMaxLevelValidator() {
-		return new IntValueValidator(0, chartData.currentArrangement().levels.size() - 1);
+		return new IntValueValidator(0, chartData.arrangement().levels.size() - 1);
 	}
 
 	private void addMaxLevel(final CurrentSelectionEditor currentSelectionEditor) {
@@ -182,7 +182,7 @@ public class EventPointSelectionEditor extends SelectionEditorPart<EventPoint> {
 		addUndo();
 
 		for (final EventPoint eventPoint : getItems()) {
-			final Phrase phrase = chartData.currentArrangement().phrases.getOrDefault(eventPoint.phrase, new Phrase());
+			final Phrase phrase = chartData.phrases().getOrDefault(eventPoint.phrase, new Phrase());
 			phrase.solo = newSolo;
 		}
 	}
@@ -329,7 +329,7 @@ public class EventPointSelectionEditor extends SelectionEditorPart<EventPoint> {
 
 		final Set<Phrase> phrases = items.stream()//
 				.filter(EventPoint::hasPhrase)//
-				.map(ep -> chartData.currentArrangement().phrases.get(ep.phrase))//
+				.map(ep -> chartData.phrases().get(ep.phrase))//
 				.collect(Collectors.toSet());
 
 		final Integer maxLevel = getSingleValue(phrases, p -> p.maxDifficulty, null);

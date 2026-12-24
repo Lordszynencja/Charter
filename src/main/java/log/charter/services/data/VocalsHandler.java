@@ -22,6 +22,7 @@ import log.charter.services.data.ChartItemsHandler.Insertable;
 import log.charter.services.data.fixers.ArrangementFixer;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.data.Fraction;
 
 public class VocalsHandler {
@@ -37,12 +38,13 @@ public class VocalsHandler {
 
 	private Vocal lastVocalPlaced = null;
 
-	public void insertVocal() {
-		final Insertable<Vocal> insertable = chartItemsHandler.getItemForInsert(chartData.currentVocals().vocals);
+	public void insertVocal(final EditPlace editPlace) {
+		final Insertable<Vocal> insertable = chartItemsHandler.getItemForInsert(chartData.vocals(editPlace).vocals);
 		selectionManager.clear();
 
 		if (insertable.item != null) {
-			new VocalPane(insertable.itemId, insertable.item, chartData, charterFrame, selectionManager, undoSystem);
+			new VocalPane(insertable.itemId, insertable.item, chartData, charterFrame, selectionManager, undoSystem,
+					editPlace);
 			return;
 		}
 
@@ -51,27 +53,27 @@ public class VocalsHandler {
 
 		final IConstantFractionalPositionWithEnd position = new ConstantFractionalPositionWithEnd(insertable.position,
 				vocalEndPosition);
-		new VocalPane(position, arrangementFixer, chartData, charterFrame, selectionManager, undoSystem);
+		new VocalPane(position, arrangementFixer, chartData, charterFrame, selectionManager, undoSystem, editPlace);
 	}
 
-	public void editVocals() {
-		final List<Selection<Vocal>> selected = selectionManager.getSelected(PositionType.VOCAL);
+	public void editVocals(final EditPlace editPlace) {
+		final List<Selection<Vocal>> selected = selectionManager.getSelected(editPlace, PositionType.VOCAL);
 		if (selected.isEmpty()) {
 			return;
 		}
 
 		final Selection<Vocal> firstSelectedVocal = selected.remove(0);
 		new VocalPane(firstSelectedVocal.id, firstSelectedVocal.selectable, chartData, charterFrame, selectionManager,
-				undoSystem, selected);
+				undoSystem, editPlace, selected);
 	}
 
-	private void toggle(final VocalFlag flag) {
-		final List<Vocal> selected = selectionManager.getSelectedElements(PositionType.VOCAL);
+	private void toggle(final EditPlace editPlace, final VocalFlag flag) {
+		final List<Vocal> selected = selectionManager.getSelectedElements(editPlace, PositionType.VOCAL);
 		if (selected.isEmpty()) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		for (final Vocal vocal : selected) {
 			vocal.flag(vocal.flag() == flag ? VocalFlag.NONE : flag);
@@ -80,12 +82,12 @@ public class VocalsHandler {
 		currentSelectionEditor.selectionChanged(false);
 	}
 
-	public void toggleWordPart() {
-		toggle(VocalFlag.WORD_PART);
+	public void toggleWordPart(final EditPlace editPlace) {
+		toggle(editPlace, VocalFlag.WORD_PART);
 	}
 
-	public void togglePhraseEnd() {
-		toggle(VocalFlag.PHRASE_END);
+	public void togglePhraseEnd(final EditPlace editPlace) {
+		toggle(editPlace, VocalFlag.PHRASE_END);
 	}
 
 	private class LyricsFromTextPlacer {
@@ -135,7 +137,7 @@ public class VocalsHandler {
 			}
 		}
 
-		private void addVocal() {
+		private void addVocal(final EditPlace editPlace) {
 			final double currentTimeMs = chartTimeHandler.time() - AudioConfig.delay;
 			IVirtualConstantPosition vocalPosition = chartData.beats()
 					.getPositionFromGridClosestTo(new ConstantPosition(currentTimeMs));
@@ -147,7 +149,7 @@ public class VocalsHandler {
 				flag = VocalFlag.PHRASE_END;
 			}
 
-			for (final Vocal vocal : chartData.currentVocals().vocals) {
+			for (final Vocal vocal : chartData.vocals(editPlace).vocals) {
 				if (vocal.position().equals(vocalPosition)) {
 					vocalPosition = chartData.beats().addGrid(vocalPosition, 1).toFraction(chartData.beats());
 				}
@@ -157,13 +159,13 @@ public class VocalsHandler {
 			final FractionalPosition end = start.add(new Fraction(1, 16));
 			final Vocal vocal = new Vocal(start, end, syllable, flag);
 
-			chartData.currentVocals().vocals.add(vocal);
-			chartData.currentVocals().vocals.sort(IConstantFractionalPosition::compareTo);
+			chartData.vocals(editPlace).vocals.add(vocal);
+			chartData.vocals(editPlace).vocals.sort(IConstantFractionalPosition::compareTo);
 
 			lastVocalPlaced = vocal;
 		}
 
-		public void placeSyllable() {
+		public void placeSyllable(final EditPlace editPlace) {
 			getLine();
 			if (line == null) {
 				return;
@@ -177,15 +179,15 @@ public class VocalsHandler {
 				return;
 			}
 
-			undoSystem.addUndo();
-			addVocal();
-			arrangementFixer.fixLengths(chartData.currentVocals().vocals);
+			undoSystem.addUndo(editPlace);
+			addVocal(editPlace);
+			arrangementFixer.fixLengths(chartData.vocals(editPlace).vocals);
 			textTab.setText(remainingText);
 		}
 	}
 
-	public void placeLyricFromText() {
-		new LyricsFromTextPlacer().placeSyllable();
+	public void placeLyricFromText(final EditPlace editPlace) {
+		new LyricsFromTextPlacer().placeSyllable(editPlace);
 	}
 
 	public void updateEndForLastPlacedVocal() {

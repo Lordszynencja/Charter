@@ -14,19 +14,25 @@ import log.charter.data.undoSystem.UndoSystem;
 import log.charter.gui.CharterFrame;
 import log.charter.gui.components.containers.ParamsPane;
 import log.charter.gui.components.utils.validators.IntValueValidator;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class AddBeatsAtTheStartPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
 
-	private final ChartData data;
+	private final ChartData chartData;
 	private final UndoSystem undoSystem;
+
+	private final EditPlace editPlace;
 
 	private int beatsToGenerate = 4;
 
-	public AddBeatsAtTheStartPane(final CharterFrame frame, final ChartData data, final UndoSystem undoSystem) {
-		super(frame, Label.ADD_BEATS_PANE, 300);
-		this.data = data;
+	public AddBeatsAtTheStartPane(final ChartData chartData, final CharterFrame charterFrame,
+			final UndoSystem undoSystem, final EditPlace editPlace) {
+		super(charterFrame, Label.ADD_BEATS_PANE, 300);
+		this.chartData = chartData;
 		this.undoSystem = undoSystem;
+
+		this.editPlace = editPlace;
 
 		addLabel(0, 20, Label.ADD_BEATS_AMOUNT, 0);
 
@@ -40,9 +46,9 @@ public class AddBeatsAtTheStartPane extends ParamsPane {
 	}
 
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
-		final BeatsMap beatsMap = data.songChart.beatsMap;
+		final BeatsMap beatsMap = chartData.songChart.beatsMap;
 		final List<Beat> beats = beatsMap.beats;
 		final Beat firstBeat = beats.get(0);
 		final double bpm = beatsMap.findBPM(firstBeat, 0);
@@ -57,6 +63,6 @@ public class AddBeatsAtTheStartPane extends ParamsPane {
 		}
 
 		beatsMap.fixFirstBeatInMeasures();
-		data.songChart.moveContent(beatsToGenerate);
+		chartData.songChart.moveContent(beatsToGenerate);
 	}
 }

@@ -16,16 +16,16 @@ import log.charter.data.song.position.time.IConstantPosition;
 import log.charter.services.RepeatManager;
 
 public class HandShapeDrawData implements IConstantPosition {
-	public static List<HandShapeDrawData> getHandShapesForTimeSpan(final ChartData data, final double timeFrom,
+	public static List<HandShapeDrawData> getHandShapesForTimeSpan(final ChartData chartData, final double timeFrom,
 			final double timeTo) {
-		if (data.currentArrangementLevel() == null) {
+		if (chartData.level(chartData.defaultEditPlace()) == null) {
 			return new ArrayList<>();
 		}
 
-		final ImmutableBeatsMap beats = data.beats();
+		final ImmutableBeatsMap beats = chartData.beats();
 		final List<HandShapeDrawData> handShapesToDraw = new ArrayList<>();
-		final List<HandShape> handShapes = data.currentArrangementLevel().handShapes;
-		final List<ChordTemplate> chordTemplates = data.currentArrangement().chordTemplates;
+		final List<HandShape> handShapes = chartData.handShapes();
+		final List<ChordTemplate> chordTemplates = chartData.chordTemplates();
 
 		final FractionalPosition fromPosition = FractionalPosition.fromTime(beats, timeFrom);
 		final FractionalPosition toPosition = FractionalPosition.fromTime(beats, timeTo);

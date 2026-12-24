@@ -1,10 +1,7 @@
 package log.charter.services.mouseAndKeyboard;
 
 import static java.lang.Math.abs;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.eventNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.phraseNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.sectionNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.yToString;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 import static log.charter.services.mouseAndKeyboard.PositionWithStringOrNoteId.fromNoteId;
 import static log.charter.services.mouseAndKeyboard.PositionWithStringOrNoteId.fromPosition;
 import static log.charter.util.CollectionUtils.closest;
@@ -33,18 +30,21 @@ import log.charter.data.song.position.virtual.IVirtualConstantPosition;
 import log.charter.data.types.PositionType;
 import log.charter.data.types.PositionWithIdAndType;
 import log.charter.data.types.SpecialPositionType;
+import log.charter.gui.ChartPanel;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.GuitarDrawerUtils.ItemWithDrawingPosition;
 import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.CollectionUtils;
 import log.charter.util.collections.Pair;
 import log.charter.util.grid.GridPosition;
 
 public class HighlightManager {
 	private class PositionsWithStringsCalculator {
+		private final EditPlace editPlace;
 		private final double fromPosition;
 		private final double toPosition;
 		private final FractionalPosition fromPositionFractional;
@@ -55,8 +55,9 @@ public class HighlightManager {
 		private final List<PositionWithStringOrNoteId> positions = new ArrayList<>();
 		private final List<PositionWithStringOrNoteId> noteChordPositions = new ArrayList<>();
 
-		public PositionsWithStringsCalculator(final double fromPosition, final double toPosition, final int fromY,
-				final int toY) {
+		public PositionsWithStringsCalculator(final EditPlace editPlace, final double fromPosition,
+				final double toPosition, final int fromY, final int toY) {
+			this.editPlace = editPlace;
 			this.fromPosition = fromPosition;
 			this.toPosition = toPosition;
 			fromPositionFractional = FractionalPosition.fromTime(chartData.beats(), fromPosition);
@@ -66,14 +67,16 @@ public class HighlightManager {
 		}
 
 		private int getLane(final double position) {
+			final DrawerConstants constants = constants(chartData, editPlace);
+
 			final double distance = position - fromPosition;
 			final double maxDistance = toPosition - fromPosition;
 			if (distance == 0 || maxDistance == 0) {
-				return yToString(fromY, chartData.currentArrangement().tuning.strings());
+				return constants.yToString(fromY, chartData.strings(editPlace));
 			}
 
 			final int y = (int) (fromY + (toY - fromY) * distance / maxDistance);
-			return yToString(y, chartData.currentArrangement().tuning.strings());
+			return constants.yToString(y, chartData.strings(editPlace));
 		}
 
 		private void addAvailablePositions() {
@@ -90,7 +93,7 @@ public class HighlightManager {
 		}
 
 		private void addGuitarNotePositions() {
-			final List<ChordOrNote> sounds = chartData.currentSounds();
+			final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 			final int idFrom = lastBefore(sounds, fromPositionFractional).findId(0);
 			final int idTo = firstAfter(sounds, toPositionFractional).findId(sounds.size() - 1);
 
@@ -134,8 +137,6 @@ public class HighlightManager {
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
 	private GuitarDrawerUtils guitarDrawerUtils;
-	private ModeManager modeManager;
-	private MouseHandler mouseHandler;
 	private SelectionManager selectionManager;
 
 	private IConstantPosition snapBeat(final double position) {
@@ -148,11 +149,11 @@ public class HighlightManager {
 		return chartData.beats().getPositionFromGridClosestTo(new Position(position)).toFraction(chartData.beats());
 	}
 
-	private IConstantFractionalPosition snapFHP(final double position) {
+	private IConstantFractionalPosition snapFHP(final EditPlace editPlace, final double position) {
 		final FractionalPosition closestGridPosition = chartData.beats()
 				.getPositionFromGridClosestTo(new Position(position));
 
-		final ChordOrNote closestSound = closest(chartData.currentSounds(),
+		final ChordOrNote closestSound = closest(chartData.sounds(editPlace),
 				closestGridPosition.toFraction(chartData.beats())).find();
 		if (closestSound == null) {
 			return closestGridPosition;
@@ -168,7 +169,8 @@ public class HighlightManager {
 		return closestNotePosition;
 	}
 
-	private IVirtualConstantPosition snapPosition(final PositionType positionType, final double position) {
+	private IVirtualConstantPosition snapPosition(final EditPlace editPlace, final PositionType positionType,
+			final double position) {
 		if (positionType == PositionType.BEAT) {
 			return snapBeat(position);
 		}
@@ -176,31 +178,35 @@ public class HighlightManager {
 			return snapNotFHP(position);
 		}
 
-		return snapFHP(position);
+		return snapFHP(editPlace, position);
 	}
 
-	private Pair<IConstantFractionalPosition, SpecialPositionType> checkSpecialPositions(final int x, final int y,
-			final PositionType positionType) {
+	private Pair<IConstantFractionalPosition, SpecialPositionType> checkSpecialPositions(final ChartPanel chartPanel,
+			final int x, final int y, final PositionType positionType) {
+		final DrawerConstants constants = constants(chartData, chartPanel.editPlace());
+
 		if (positionType == PositionType.EVENT_POINT) {
-			if (y > sectionNamesY && y <= phraseNamesY) {
-				final ItemWithDrawingPosition<EventPoint> previousSection = guitarDrawerUtils.findPreviousSection();
+			if (y > constants.sectionNamesY && y <= constants.phraseNamesY) {
+				final ItemWithDrawingPosition<EventPoint> previousSection = guitarDrawerUtils
+						.findPreviousSection(chartPanel);
 				if (previousSection != null && x < previousSection.x1) {
 					return new Pair<>(previousSection.item, SpecialPositionType.SECTION_PREVIOUS);
 				}
 
-				final ItemWithDrawingPosition<EventPoint> nextSection = guitarDrawerUtils.findNextSection();
+				final ItemWithDrawingPosition<EventPoint> nextSection = guitarDrawerUtils.findNextSection(chartPanel);
 				if (nextSection != null && x >= nextSection.x0) {
 					return new Pair<>(nextSection.item, SpecialPositionType.SECTION_NEXT);
 				}
 			}
 
-			if (y > phraseNamesY && y <= eventNamesY) {
-				final ItemWithDrawingPosition<EventPoint> previousPhrase = guitarDrawerUtils.findPreviousPhrase();
+			if (y > constants.phraseNamesY && y <= constants.eventNamesY) {
+				final ItemWithDrawingPosition<EventPoint> previousPhrase = guitarDrawerUtils
+						.findPreviousPhrase(chartPanel);
 				if (previousPhrase != null && x < previousPhrase.x1) {
 					return new Pair<>(previousPhrase.item, SpecialPositionType.PHRASE_PREVIOUS);
 				}
 
-				final ItemWithDrawingPosition<EventPoint> nextPhrase = guitarDrawerUtils.findNextPhrase();
+				final ItemWithDrawingPosition<EventPoint> nextPhrase = guitarDrawerUtils.findNextPhrase(chartPanel);
 				if (nextPhrase != null && x >= nextPhrase.x0) {
 					return new Pair<>(nextPhrase.item, SpecialPositionType.PHRASE_NEXT);
 				}
@@ -208,12 +214,13 @@ public class HighlightManager {
 		}
 
 		if (positionType == PositionType.TONE_CHANGE) {
-			final ItemWithDrawingPosition<ToneChange> previousToneChange = guitarDrawerUtils.findPreviousToneChange();
+			final ItemWithDrawingPosition<ToneChange> previousToneChange = guitarDrawerUtils
+					.findPreviousToneChange(chartPanel);
 			if (previousToneChange != null && x < previousToneChange.x1) {
 				return new Pair<>(previousToneChange.item, SpecialPositionType.TONE_PREVIOUS);
 			}
 
-			final ItemWithDrawingPosition<ToneChange> nextToneChange = guitarDrawerUtils.findNextToneChange();
+			final ItemWithDrawingPosition<ToneChange> nextToneChange = guitarDrawerUtils.findNextToneChange(chartPanel);
 			if (nextToneChange != null && x >= nextToneChange.x0) {
 				return new Pair<>(nextToneChange.item, SpecialPositionType.TONE_NEXT);
 			}
@@ -222,8 +229,8 @@ public class HighlightManager {
 		return null;
 	}
 
-	private PositionWithIdAndType findCloseBeatOnTempoMap() {
-		if (!modeManager.modeIs(EditMode.TEMPO_MAP)) {
+	private PositionWithIdAndType findCloseBeatOnTempoMap(final EditPlace editPlace) {
+		if (editPlace.editMode != EditMode.TEMPO_MAP) {
 			return null;
 		}
 
@@ -241,23 +248,25 @@ public class HighlightManager {
 		return null;
 	}
 
-	public PositionWithIdAndType getHighlight(final int x, final int y, final boolean mousePress) {
-		final PositionType positionType = PositionType.fromY(y, modeManager.getMode());
+	public PositionWithIdAndType getHighlight(final ChartPanel chartPanel, final int x, final int y,
+			final boolean mousePress) {
+		final PositionType positionType = PositionType.fromY(chartData, chartPanel.editPlace(), y);
 
 		final ImmutableBeatsMap beats = chartData.beats();
-		final Pair<IConstantFractionalPosition, SpecialPositionType> specialPosition = checkSpecialPositions(x, y,
-				positionType);
+		final Pair<IConstantFractionalPosition, SpecialPositionType> specialPosition = checkSpecialPositions(chartPanel,
+				x, y, positionType);
 		if (specialPosition != null) {
 			return PositionWithIdAndType.of(beats, specialPosition.a, specialPosition.b);
 		}
 
-		final PositionWithIdAndType existingPosition = selectionManager.findExistingPosition(x, y);
+		final PositionWithIdAndType existingPosition = selectionManager.findExistingPosition(chartPanel.editPlace(), x,
+				y);
 		if (existingPosition != null) {
 			return existingPosition;
 		}
 
 		if (!mousePress) {
-			final PositionWithIdAndType closeBeatPosition = findCloseBeatOnTempoMap();
+			final PositionWithIdAndType closeBeatPosition = findCloseBeatOnTempoMap(chartPanel.editPlace());
 			if (closeBeatPosition != null) {
 				return closeBeatPosition;
 			}
@@ -269,12 +278,13 @@ public class HighlightManager {
 		}
 
 		final Comparator<IVirtualConstantPosition> comparator = IVirtualConstantPosition.comparator(beats);
-		IVirtualConstantPosition position = snapPosition(positionType, mouseTime);
+		IVirtualConstantPosition position = snapPosition(chartPanel.editPlace(), positionType, mouseTime);
 		position = max(comparator, new FractionalPosition(),
 				min(comparator, new Position(chartTimeHandler.maxTime()), position));
 		final int positionX = chartTimeHandler.positionToX(position.toPosition(beats).position());
 
-		final PositionWithIdAndType existingPositionCloseToGrid = selectionManager.findExistingPosition(positionX, y);
+		final PositionWithIdAndType existingPositionCloseToGrid = selectionManager
+				.findExistingPosition(chartPanel.editPlace(), positionX, y);
 		if (existingPositionCloseToGrid != null) {
 			return existingPositionCloseToGrid;
 		}
@@ -282,17 +292,20 @@ public class HighlightManager {
 		return PositionWithIdAndType.of(beats, position, positionType);
 	}
 
-	public PositionWithIdAndType getHighlight() {
-		return getHighlight(mouseHandler.getMouseX(), mouseHandler.getMouseY(), false);
+	public PositionWithIdAndType getHighlight(final ChartPanel chartPanel) {
+		return getHighlight(chartPanel, chartPanel.mouseHandler.getMouseX(), chartPanel.mouseHandler.getMouseY(),
+				false);
 	}
 
-	public List<PositionWithStringOrNoteId> getPositionsWithStrings(final double fromPosition, final double toPosition,
-			final int fromY, final int toY) {
+	public List<PositionWithStringOrNoteId> getPositionsWithStrings(final ChartPanel chartPanel,
+			final double fromPosition, final double toPosition, final int fromY, final int toY) {
 		final PositionsWithStringsCalculator calculator;
 		if (fromPosition > toPosition) {
-			calculator = new PositionsWithStringsCalculator(toPosition, fromPosition, toY, fromY);
+			calculator = new PositionsWithStringsCalculator(chartPanel.editPlace(), toPosition, fromPosition, toY,
+					fromY);
 		} else {
-			calculator = new PositionsWithStringsCalculator(fromPosition, toPosition, fromY, toY);
+			calculator = new PositionsWithStringsCalculator(chartPanel.editPlace(), fromPosition, toPosition, fromY,
+					toY);
 		}
 
 		return calculator.getPositionsWithStrings();

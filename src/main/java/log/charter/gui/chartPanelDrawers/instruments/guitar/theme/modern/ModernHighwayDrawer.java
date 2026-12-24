@@ -1,5 +1,7 @@
 package log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern;
 
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
+
 import java.awt.Graphics2D;
 import java.util.Optional;
 
@@ -12,19 +14,17 @@ import log.charter.data.song.SectionType;
 import log.charter.data.song.ToneChange;
 import log.charter.data.song.notes.Chord;
 import log.charter.data.song.notes.ChordOrNote;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData;
 import log.charter.gui.chartPanelDrawers.data.HighlightData.HighlightLine;
 import log.charter.gui.chartPanelDrawers.drawableShapes.ShapeSize;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.highway.HighwayDrawer;
 import log.charter.gui.chartPanelDrawers.instruments.guitar.theme.HighwayDrawData;
+import log.charter.services.editModes.EditMode;
 
 public class ModernHighwayDrawer implements HighwayDrawer {
 	public static void reloadGraphics() {
-		ModernThemeEvents.reloadSizes();
-		ModernThemeToneChanges.reloadSizes();
-		ModernThemeFHPs.reloadGraphics();
 		ModernThemeNotes.reloadGraphics();
-		ModernThemeHandShapes.reloadGraphics();
 	}
 
 	static {
@@ -39,14 +39,16 @@ public class ModernHighwayDrawer implements HighwayDrawer {
 	private final ModernThemeNotes notes;
 	private final ModernThemeHandShapes handShapes;
 
-	public ModernHighwayDrawer(final Graphics2D g, final int strings, final double time) {
+	public ModernHighwayDrawer(final Graphics2D g, final boolean bass, final int strings, final double time) {
 		data = new HighwayDrawData(g, strings, time);
 
-		themeEvents = new ModernThemeEvents(data);
-		toneChanges = new ModernThemeToneChanges(data);
-		fhps = new ModernThemeFHPs(data);
-		notes = new ModernThemeNotes(data);
-		handShapes = new ModernThemeHandShapes(data);
+		final DrawerConstants constants = constants(EditMode.GUITAR, bass, strings);
+
+		themeEvents = new ModernThemeEvents(constants, data);
+		toneChanges = new ModernThemeToneChanges(constants, data);
+		fhps = new ModernThemeFHPs(constants, data);
+		notes = new ModernThemeNotes(constants, data);
+		handShapes = new ModernThemeHandShapes(constants, data);
 	}
 
 	@Override

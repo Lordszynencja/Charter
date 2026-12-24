@@ -107,7 +107,7 @@ public class WorkTimes implements Initiable {
 	}
 
 	private void updateVocalPathWorkTime(final ChartWorkTimes chartWorkTimes) {
-		final VocalPath vocalPath = chartData.currentVocals();
+		final VocalPath vocalPath = chartData.vocals();
 		if (vocalPath.id == null) {
 			vocalPath.id = Utils.generateRandomId(vocalPath.name);
 		}
@@ -122,7 +122,7 @@ public class WorkTimes implements Initiable {
 	}
 
 	private void updateArrangementWorkTime(final ChartWorkTimes chartWorkTimes) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement();
 		if (arrangement.id == null) {
 			arrangement.id = Utils.generateRandomId(arrangement.getTypeNameLabel());
 		}

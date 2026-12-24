@@ -91,7 +91,7 @@ public class MidiNotePlayer {
 	}
 
 	private int getMidiNote(final int string, final int fret, final int strings) {
-		final boolean bass = chartData.currentArrangement().isBass();
+		final boolean bass = chartData.arrangement().isBass();
 		return getStringDistanceFromC0(string, strings, bass) + fret - midiZeroDistanceFromC0;
 	}
 
@@ -134,9 +134,9 @@ public class MidiNotePlayer {
 		final MidiChannel channel = channels[string];
 
 		int actualNote = lastNotes[string];
-		bendValue += getMidiNote(string, fixCapoFret(fret, chartData.currentArrangement().capo),
-				chartData.currentStrings()) + chartData.currentArrangement().tuning.getTuning()[string] - actualNote;
-		bendValue += chartData.currentArrangement().centOffset.multiply(new BigDecimal("0.01")).doubleValue();
+		bendValue += getMidiNote(string, fixCapoFret(fret, chartData.arrangement().capo), chartData.strings())
+				+ chartData.arrangement().tuning.getTuning()[string] - actualNote;
+		bendValue += chartData.arrangement().centOffset.multiply(new BigDecimal("0.01")).doubleValue();
 
 		int roundedValue = (int) Math.round(bendValue);
 		while (roundedValue > 0) {
@@ -182,9 +182,8 @@ public class MidiNotePlayer {
 			soundType = GuitarSoundType.CLEAN;
 		}
 
-		final int strings = chartData.currentStrings();
-		final int midiNote = getMidiNote(string, fret, strings)
-				+ chartData.currentArrangement().tuning.getTuning()[string];
+		final int strings = chartData.strings();
+		final int midiNote = getMidiNote(string, fret, strings) + chartData.arrangement().tuning.getTuning()[string];
 
 		double bendValue = 0;
 		if (!bendValues.isEmpty()) {
@@ -193,19 +192,19 @@ public class MidiNotePlayer {
 				bendValue = noteBendValue.bendValue.doubleValue();
 			}
 		}
-		bendValue += chartData.currentArrangement().centOffset.multiply(new BigDecimal("0.01")).doubleValue();
+		bendValue += chartData.arrangement().centOffset.multiply(new BigDecimal("0.01")).doubleValue();
 
 		playMidiNote(soundType, string, midiNote, bendValue);
 	}
 
 	private String getToneName(final double position) {
-		final ToneChange lastToneChange = lastBeforeEqual(chartData.currentToneChanges(),
+		final ToneChange lastToneChange = lastBeforeEqual(chartData.toneChanges(),
 				new Position(position).toFraction(chartData.beats())).find();
 		if (lastToneChange != null) {
 			return lastToneChange.toneName;
 		}
 
-		return chartData.currentArrangement().startingTone;
+		return chartData.arrangement().startingTone;
 	}
 
 	private int fixCapoFret(final int fret, final int capo) {
@@ -214,7 +213,7 @@ public class MidiNotePlayer {
 
 	private void playNote(final Note note) {
 		final int string = note.string;
-		final int fret = fixCapoFret(note.fret, chartData.currentArrangement().capo);
+		final int fret = fixCapoFret(note.fret, chartData.arrangement().capo);
 		final boolean mute = note.mute != Mute.NONE;
 		final boolean harmonic = note.harmonic != Harmonic.NONE;
 		final List<BendValue> bendValues = note.bendValues;
@@ -224,9 +223,9 @@ public class MidiNotePlayer {
 	}
 
 	private void playChord(final Chord chord) {
-		final int capo = chartData.currentArrangement().capo;
+		final int capo = chartData.arrangement().capo;
 		final String toneName = getToneName(chord.position(chartData.beats()));
-		final ChordTemplate template = chartData.currentArrangement().chordTemplates.get(chord.templateId());
+		final ChordTemplate template = chartData.arrangement().chordTemplates.get(chord.templateId());
 
 		for (final Entry<Integer, ChordNote> chordNoteData : chord.chordNotes.entrySet()) {
 			final int string = chordNoteData.getKey();

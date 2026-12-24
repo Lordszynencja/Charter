@@ -4,9 +4,6 @@ import static log.charter.data.config.ChartPanelColors.getStringBasedColor;
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
 import static log.charter.data.config.GraphicalConfig.noteHeight;
 import static log.charter.data.config.GraphicalConfig.noteWidth;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.getLaneY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.centeredImage;
 import static log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern.iconGenerators.AccentIconGenerator.generateAccentIcon;
 import static log.charter.gui.chartPanelDrawers.instruments.guitar.theme.modern.iconGenerators.AccentIconGenerator.generateHarmonicAccentIcon;
@@ -40,7 +37,7 @@ import log.charter.data.song.notes.Chord;
 import log.charter.data.song.notes.Chord.ChordNotesVisibility;
 import log.charter.data.song.notes.ChordOrNote;
 import log.charter.data.song.notes.CommonNoteWithFret;
-import log.charter.gui.chartPanelDrawers.common.DrawerUtils;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData;
 import log.charter.gui.chartPanelDrawers.drawableShapes.CenteredImage;
 import log.charter.gui.chartPanelDrawers.drawableShapes.CenteredText;
@@ -121,11 +118,9 @@ public class ModernThemeNotes implements ThemeNotes {
 		chordNameFont = new Font(Font.SANS_SERIF, Font.BOLD, chartTextHeight);
 		fretFont = new Font(Font.SANS_SERIF, Font.BOLD, noteHeight / 2);
 		smallFretFont = new Font(Font.SANS_SERIF, Font.BOLD, noteHeight / 2);
-
-		ModernThemeBends.reloadGraphics();
-		ModernThemeNoteTails.reloadGraphics();
 	}
 
+	private final DrawerConstants constants;
 	private final HighwayDrawData data;
 
 	private final int[] stringPositions;
@@ -133,16 +128,17 @@ public class ModernThemeNotes implements ThemeNotes {
 	private final ModernThemeBends bends;
 	private final ModernThemeNoteTails noteTails;
 
-	public ModernThemeNotes(final HighwayDrawData data) {
+	public ModernThemeNotes(final DrawerConstants constants, final HighwayDrawData data) {
+		this.constants = constants;
 		this.data = data;
 
 		stringPositions = new int[data.strings];
 		for (int string = 0; string < data.strings; string++) {
-			stringPositions[string] = getLaneY(getStringPosition(string, data.strings));
+			stringPositions[string] = constants.getLaneY(getStringPosition(string, data.strings));
 		}
 
-		bends = new ModernThemeBends(data);
-		noteTails = new ModernThemeNoteTails(data);
+		bends = new ModernThemeBends(constants, data);
+		noteTails = new ModernThemeNoteTails(constants, data);
 	}
 
 	public void addChordBox(final int x, final Chord chord) {
@@ -154,8 +150,8 @@ public class ModernThemeNotes implements ThemeNotes {
 		final Color chordBoxColor = ColorLabel.CHORD_BOX.colorWithAlpha(alpha);
 
 		final int radius = chord.accent ? noteWidth / 4 : noteWidth / 6;
-		final ShapePositionWithSize position = new ShapePositionWithSize(x - radius, lanesTop, 2 * radius,
-				lanesBottom - lanesTop);
+		final ShapePositionWithSize position = new ShapePositionWithSize(x - radius, constants.lanesTop, 2 * radius,
+				constants.lanesBottom - constants.lanesTop);
 
 		data.notes.add(DrawableShape.filledRoundRectangle(position, chordBoxColor, radius * 2));
 	}
@@ -341,8 +337,8 @@ public class ModernThemeNotes implements ThemeNotes {
 	@Override
 	public void addChordName(final int x, final String chordName) {
 		data.chordNames.add(new Text()//
-				.position(new Position2D(x + noteHeight / 2,
-						DrawerUtils.lanesBottom - GraphicalConfig.chartTextHeight - 2))
+				.position(
+						new Position2D(x + noteHeight / 2, constants.lanesBottom - GraphicalConfig.chartTextHeight - 2))
 				.font(chordNameFont)//
 				.text(chordName)//
 				.color(ColorLabel.BASE_DARK_TEXT));

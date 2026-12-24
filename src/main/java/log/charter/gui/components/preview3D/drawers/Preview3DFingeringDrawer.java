@@ -71,7 +71,7 @@ public class Preview3DFingeringDrawer {
 			return handShape;
 		}
 
-		final Level level = chartData.currentArrangementLevel();
+		final Level level = chartData.level(chartData.defaultEditPlace());
 		final ChordOrNote sound = lastBeforeEqual(level.sounds,
 				FractionalPosition.fromTime(chartData.beats(), drawData.time + 20)).find();
 		if (sound == null || sound.position(chartData.beats()) < handShape.timeFrom || sound.isNote()) {
@@ -93,10 +93,11 @@ public class Preview3DFingeringDrawer {
 	private void drawArpeggioPart(final ShadersHolder shadersHolder, final int string, final int fret,
 			final TextureAtlasPosition texture, final double width, final double height) {
 		final Matrix4 modelMatrix = moveMatrix(getFretMiddlePosition(fret), //
-				getStringPosition(string, chartData.currentStrings()), //
+				getStringPosition(string, chartData.strings()), //
 				0);
 
-		final Color color = getStringBasedColor(StringColorLabelType.NOTE, string, chartData.currentStrings());
+		final Color color = getStringBasedColor(StringColorLabelType.NOTE, string,
+				chartData.strings());
 		final int textureId = noteStatusModels.getTextureId(texture);
 
 		shadersHolder.new ShadowHighlightTextureShaderDrawData()//
@@ -145,7 +146,7 @@ public class Preview3DFingeringDrawer {
 		final double x0 = x - size;
 		final double x1 = x + size;
 
-		final double yString = getStringPosition(string, chartData.currentStrings());
+		final double yString = getStringPosition(string, chartData.strings());
 		final double y0 = yString + size;
 		final double y1 = yString - size;
 

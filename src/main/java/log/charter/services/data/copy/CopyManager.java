@@ -55,7 +55,7 @@ import log.charter.services.data.copy.data.positions.CopiedVocalPosition;
 import log.charter.services.data.selection.ISelectionAccessor;
 import log.charter.services.data.selection.SelectionManager;
 import log.charter.services.editModes.EditMode;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class CopyManager {
 	private static interface CopyMakerSimple<T, V extends Copied<T>> {
@@ -67,7 +67,6 @@ public class CopyManager {
 	private ChartItemsHandler chartItemsHandler;
 	private ChartTimeHandler chartTimeHandler;
 	private ChordTemplatesEditorTab chordTemplatesEditorTab;
-	private ModeManager modeManager;
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
@@ -83,13 +82,13 @@ public class CopyManager {
 		return map(getFromTo(positions, from, to), p -> copyMaker.make(from, p));
 	}
 
-	private FullCopyData getFullCopyData(final IVirtualConstantPosition fromVirtual,
+	private FullCopyData getFullCopyData(final EditPlace editPlace, final IVirtualConstantPosition fromVirtual,
 			final IVirtualConstantPosition toVirtual) {
-		if (modeManager.getMode() != EditMode.GUITAR) {
+		if (editPlace.editMode != EditMode.GUITAR) {
 			return null;
 		}
 
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
 		final ImmutableBeatsMap beats = chartData.beats();
 		final FractionalPosition from = fromVirtual.toFraction(beats).position();
 		final FractionalPosition to = toVirtual.toFraction(beats).position();
@@ -97,132 +96,133 @@ public class CopyManager {
 		final Map<String, Phrase> copiedPhrases = map(arrangement.phrases, k -> k, Phrase::new);
 		final List<CopiedEventPoint> copiedArrangementEventsPoints = copyPositionsFromTo(from, to,
 				arrangement.eventPoints, CopiedEventPoint::new);
-		final List<ChordTemplate> copiedChordTemplates = map(chartData.currentChordTemplates(), ChordTemplate::new);
+		final List<ChordTemplate> copiedChordTemplates = map(chartData.chordTemplates(editPlace), ChordTemplate::new);
 		final List<CopiedToneChange> copiedToneChanges = copyPositionsFromTo(from, to, arrangement.toneChanges,
 				CopiedToneChange::new);
-		final List<CopiedFHP> copiedFHPs = copyPositionsFromTo(from, to, chartData.currentArrangementLevel().fhps,
-				CopiedFHP::new);
-		final List<CopiedSound> copiedSounds = copyPositionsFromTo(from, to, chartData.currentSounds(),
+		final List<CopiedFHP> copiedFHPs = copyPositionsFromTo(from, to, chartData.fhps(editPlace), CopiedFHP::new);
+		final List<CopiedSound> copiedSounds = copyPositionsFromTo(from, to, chartData.sounds(editPlace),
 				CopiedSound::copy);
-		final List<CopiedHandShape> copiedHandShapes = copyPositionsFromTo(from, to, chartData.currentHandShapes(),
+		final List<CopiedHandShape> copiedHandShapes = copyPositionsFromTo(from, to, chartData.handShapes(editPlace),
 				CopiedHandShape::new);
 
 		return new FullGuitarCopyData(copiedPhrases, copiedArrangementEventsPoints, copiedChordTemplates,
 				copiedToneChanges, copiedFHPs, copiedSounds, copiedHandShapes);
 	}
 
-	private CopyData getGuitarCopyDataEventPoints() {
-		final List<EventPoint> selected = selectionManager.getSelectedElements(PositionType.EVENT_POINT);
+	private CopyData getGuitarCopyDataEventPoints(final EditPlace editPlace) {
+		final List<EventPoint> selected = selectionManager.getSelectedElements(editPlace, PositionType.EVENT_POINT);
 		final FractionalPosition from = selected.get(0).position();
 		final FractionalPosition to = selected.get(selected.size() - 1).position();
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
 
 		final Map<String, Phrase> copiedPhrases = map(arrangement.phrases, phraseName -> phraseName, Phrase::new);
 		final List<CopiedEventPoint> copiedArrangementEventsPoints = copyPositionsFromTo(from, to,
 				arrangement.eventPoints, CopiedEventPoint::new);
 
 		final ICopyData copyData = new EventPointsCopyData(copiedPhrases, copiedArrangementEventsPoints);
-		return new CopyData(copyData, getFullCopyData(from, to));
+		return new CopyData(copyData, getFullCopyData(editPlace, from, to));
 	}
 
-	private CopyData getGuitarCopyDataGuitarNotes() {
-		final List<ChordOrNote> selected = selectionManager.getSelectedElements(PositionType.GUITAR_NOTE);
+	private CopyData getGuitarCopyDataGuitarNotes(final EditPlace editPlace) {
+		final List<ChordOrNote> selected = selectionManager.getSelectedElements(editPlace, PositionType.GUITAR_NOTE);
 
-		final List<ChordTemplate> copiedChordTemplates = chartData.currentArrangement().chordTemplates//
+		final List<ChordTemplate> copiedChordTemplates = chartData.chordTemplates(editPlace)//
 				.stream().map(ChordTemplate::new).collect(Collectors.toList());
 		final List<CopiedSound> copiedSounds = makeCopy(selected, CopiedSound::copy);
 		final FractionalPosition from = selected.get(0).position();
 		final FractionalPosition to = selected.get(selected.size() - 1).endPosition().position();
 
 		final ICopyData copyData = new SoundsCopyData(copiedChordTemplates, copiedSounds);
-		return new CopyData(copyData, getFullCopyData(from, to));
+		return new CopyData(copyData, getFullCopyData(editPlace, from, to));
 	}
 
-	private CopyData getGuitarCopyDataHandShapes() {
-		final List<HandShape> selectedHandShapes = selectionManager.getSelectedElements(PositionType.HAND_SHAPE);
+	private CopyData getGuitarCopyDataHandShapes(final EditPlace editPlace) {
+		final List<HandShape> selectedHandShapes = selectionManager.getSelectedElements(editPlace,
+				PositionType.HAND_SHAPE);
 
-		final List<ChordTemplate> copiedChordTemplates = map(chartData.currentChordTemplates(), ChordTemplate::new);
+		final List<ChordTemplate> copiedChordTemplates = map(chartData.chordTemplates(editPlace), ChordTemplate::new);
 		final List<CopiedHandShape> copiedHandShapes = makeCopy(selectedHandShapes, CopiedHandShape::new);
 		final FractionalPosition from = selectedHandShapes.get(0).position();
 		final FractionalPosition to = selectedHandShapes.get(selectedHandShapes.size() - 1).endPosition().position();
 
 		final ICopyData copyData = new HandShapesCopyData(copiedChordTemplates, copiedHandShapes);
-		return new CopyData(copyData, getFullCopyData(from, to));
+		return new CopyData(copyData, getFullCopyData(editPlace, from, to));
 	}
 
 	private <T extends IConstantFractionalPositionWithEnd, V extends Copied<T>> CopyData getCopyDataWithEnd(
-			final PositionType type, final CopyMakerSimple<T, V> copiedPositionMaker,
+			final EditPlace editPlace, final PositionType type, final CopyMakerSimple<T, V> copiedPositionMaker,
 			final Function<List<V>, ICopyData> copyDataMaker) {
-		final ISelectionAccessor<T> selectionAccessor = selectionManager.accessor(type);
-		if (!selectionAccessor.isSelected()) {
+		final ISelectionAccessor<T> selectionAccessor = selectionManager.accessor(editPlace, type);
+		if (!selectionAccessor.isSelected(editPlace)) {
 			return null;
 		}
 
-		final List<T> selected = selectionAccessor.getSelectedElements();
+		final List<T> selected = selectionAccessor.getSelectedElements(editPlace);
 		final List<V> copied = makeCopy(selected, copiedPositionMaker);
 
 		final FractionalPosition from = selected.get(0).position();
 		final FractionalPosition to = selected.get(selected.size() - 1).endPosition();
 
-		final FullCopyData fullCopyData = getFullCopyData(from, to);
+		final FullCopyData fullCopyData = getFullCopyData(editPlace, from, to);
 
 		return new CopyData(copyDataMaker.apply(copied), fullCopyData);
 	}
 
-	private <T extends IConstantFractionalPosition, V extends Copied<T>> CopyData getCopyData(final PositionType type,
-			final CopyMakerSimple<T, V> copiedPositionMaker, final Function<List<V>, ICopyData> copyDataMaker) {
-		final ISelectionAccessor<T> selectionAccessor = selectionManager.accessor(type);
-		if (!selectionAccessor.isSelected()) {
+	private <T extends IConstantFractionalPosition, V extends Copied<T>> CopyData getCopyData(final EditPlace editPlace,
+			final PositionType type, final CopyMakerSimple<T, V> copiedPositionMaker,
+			final Function<List<V>, ICopyData> copyDataMaker) {
+		final ISelectionAccessor<T> selectionAccessor = selectionManager.accessor(editPlace, type);
+		if (!selectionAccessor.isSelected(editPlace)) {
 			return null;
 		}
 
-		final List<T> selected = selectionAccessor.getSelectedElements();
+		final List<T> selected = selectionAccessor.getSelectedElements(editPlace);
 		final List<V> copied = makeCopy(selected, copiedPositionMaker);
 
 		final FractionalPosition from = selected.get(0).position();
 		final FractionalPosition to = selected.get(selected.size() - 1).position();
 
-		final FullCopyData fullCopyData = getFullCopyData(from, to);
+		final FullCopyData fullCopyData = getFullCopyData(editPlace, from, to);
 
 		return new CopyData(copyDataMaker.apply(copied), fullCopyData);
 	}
 
-	private CopyData getGuitarCopyData() {
-		if (selectionManager.accessor(PositionType.FHP).isSelected()) {
-			return getCopyData(PositionType.FHP, CopiedFHP::new, FHPsCopyData::new);
+	private CopyData getGuitarCopyData(final EditPlace editPlace) {
+		if (selectionManager.accessor(editPlace, PositionType.FHP).isSelected(editPlace)) {
+			return getCopyData(editPlace, PositionType.FHP, CopiedFHP::new, FHPsCopyData::new);
 		}
-		if (selectionManager.accessor(PositionType.EVENT_POINT).isSelected()) {
-			return getGuitarCopyDataEventPoints();
+		if (selectionManager.accessor(editPlace, PositionType.EVENT_POINT).isSelected(editPlace)) {
+			return getGuitarCopyDataEventPoints(editPlace);
 		}
-		if (selectionManager.accessor(PositionType.GUITAR_NOTE).isSelected()) {
-			return getGuitarCopyDataGuitarNotes();
+		if (selectionManager.accessor(editPlace, PositionType.GUITAR_NOTE).isSelected(editPlace)) {
+			return getGuitarCopyDataGuitarNotes(editPlace);
 		}
-		if (selectionManager.accessor(PositionType.HAND_SHAPE).isSelected()) {
-			return getGuitarCopyDataHandShapes();
+		if (selectionManager.accessor(editPlace, PositionType.HAND_SHAPE).isSelected(editPlace)) {
+			return getGuitarCopyDataHandShapes(editPlace);
 		}
-		if (selectionManager.accessor(PositionType.TONE_CHANGE).isSelected()) {
-			return getCopyData(PositionType.TONE_CHANGE, CopiedToneChange::new, ToneChangesCopyData::new);
+		if (selectionManager.accessor(editPlace, PositionType.TONE_CHANGE).isSelected(editPlace)) {
+			return getCopyData(editPlace, PositionType.TONE_CHANGE, CopiedToneChange::new, ToneChangesCopyData::new);
 		}
 
 		return null;
 	}
 
-	private CopyData getCopyData() {
-		switch (modeManager.getMode()) {
+	private CopyData getCopyData(final EditPlace editPlace) {
+		switch (editPlace.editMode) {
 			case GUITAR:
-				return getGuitarCopyData();
+				return getGuitarCopyData(editPlace);
 			case SHOWLIGHTS:
-				return getCopyData(PositionType.SHOWLIGHT, CopiedShowlight::new, ShowlightsCopyData::new);
+				return getCopyData(editPlace, PositionType.SHOWLIGHT, CopiedShowlight::new, ShowlightsCopyData::new);
 			case VOCALS:
-				return getCopyDataWithEnd(PositionType.VOCAL, CopiedVocalPosition::new, VocalsCopyData::new);
+				return getCopyDataWithEnd(editPlace, PositionType.VOCAL, CopiedVocalPosition::new, VocalsCopyData::new);
 			case TEMPO_MAP:
 			default:
 				return null;
 		}
 	}
 
-	public void copy() {
-		final CopyData copyData = getCopyData();
+	public void copy(final EditPlace editPlace) {
+		final CopyData copyData = getCopyData(editPlace);
 		if (copyData == null) {
 			return;
 		}
@@ -235,13 +235,13 @@ public class CopyManager {
 		}
 	}
 
-	public void cut() {
-		if (selectionManager.selectedType() == PositionType.NONE) {
+	public void cut(final EditPlace editPlace) {
+		if (selectionManager.selectedType(editPlace) == PositionType.NONE) {
 			return;
 		}
 
-		copy();
-		chartItemsHandler.deleteRelated();
+		copy(editPlace);
+		chartItemsHandler.deleteRelated(editPlace);
 	}
 
 	private CopyData getDataFromClipboard() {
@@ -268,7 +268,7 @@ public class CopyManager {
 		}
 	}
 
-	private void pasteGuitar(final CopyData copyData) {
+	private void pasteGuitar(final EditPlace editPlace, final CopyData copyData) {
 		final ICopyData selectedCopy = copyData.selectedCopy;
 		if (selectedCopy.isEmpty()) {
 			return;
@@ -284,7 +284,7 @@ public class CopyManager {
 				return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
 
 		final FractionalPosition currentTime = chartTimeHandler.timeFractional();
@@ -292,41 +292,41 @@ public class CopyManager {
 			final FullCopyData fullCopy = copyData.fullCopy;
 			if (fullCopy instanceof FullGuitarCopyData) {
 				final FullGuitarCopyData fullGuitarCopyData = (FullGuitarCopyData) fullCopy;
-				fullGuitarCopyData.toneChanges.paste(chartData, selectionManager, currentTime);
-				fullGuitarCopyData.fhps.paste(chartData, selectionManager, currentTime);
-				fullGuitarCopyData.handShapes.paste(chartData, selectionManager, currentTime);
+				fullGuitarCopyData.toneChanges.paste(chartData, selectionManager, editPlace, currentTime);
+				fullGuitarCopyData.fhps.paste(chartData, selectionManager, editPlace, currentTime);
+				fullGuitarCopyData.handShapes.paste(chartData, selectionManager, editPlace, currentTime);
 			}
 		}
 
-		selectedCopy.paste(chartData, selectionManager, currentTime);
+		selectedCopy.paste(chartData, selectionManager, editPlace, currentTime);
 
 		chordTemplatesEditorTab.refreshTemplates();
 	}
 
-	private void pasteShowlights(final CopyData copyData) {
+	private void pasteShowlights(final EditPlace editPlace, final CopyData copyData) {
 		final ICopyData selectedCopy = copyData.selectedCopy;
 		if (selectedCopy.isEmpty() || selectedCopy.type() != PositionType.SHOWLIGHT) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
-		selectedCopy.paste(chartData, selectionManager, chartTimeHandler.timeFractional());
+		selectedCopy.paste(chartData, selectionManager, editPlace, chartTimeHandler.timeFractional());
 	}
 
-	private void pasteVocals(final CopyData copyData) {
+	private void pasteVocals(final EditPlace editPlace, final CopyData copyData) {
 		final ICopyData selectedCopy = copyData.selectedCopy;
 		if (selectedCopy.isEmpty() || selectedCopy.type() != PositionType.VOCAL) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
-		selectedCopy.paste(chartData, selectionManager, chartTimeHandler.timeFractional());
+		selectedCopy.paste(chartData, selectionManager, editPlace, chartTimeHandler.timeFractional());
 	}
 
-	public void paste() {
-		if (modeManager.getMode() == EditMode.EMPTY || modeManager.getMode() == EditMode.TEMPO_MAP) {
+	public void paste(final EditPlace editPlace) {
+		if (editPlace.editMode == EditMode.EMPTY || editPlace.editMode == EditMode.TEMPO_MAP) {
 			return;
 		}
 
@@ -335,21 +335,16 @@ public class CopyManager {
 			return;
 		}
 
-		if (modeManager.getMode() == EditMode.GUITAR) {
-			pasteGuitar(copyData);
-			return;
-		}
-		if (modeManager.getMode() == EditMode.SHOWLIGHTS) {
-			pasteShowlights(copyData);
-			return;
-		}
-		if (modeManager.getMode() == EditMode.VOCALS) {
-			pasteVocals(copyData);
-			return;
+		if (editPlace.editMode == EditMode.GUITAR) {
+			pasteGuitar(editPlace, copyData);
+		} else if (editPlace.editMode == EditMode.SHOWLIGHTS) {
+			pasteShowlights(editPlace, copyData);
+		} else if (editPlace.editMode == EditMode.VOCALS) {
+			pasteVocals(editPlace, copyData);
 		}
 	}
 
-	public void specialPaste() {
+	public void specialPaste(final EditPlace editPlace) {
 		final CopyData copyData = getDataFromClipboard();
 		if (copyData == null || copyData.selectedCopy == null) {
 			return;
@@ -362,7 +357,7 @@ public class CopyManager {
 
 		if (fullCopy instanceof FullGuitarCopyData) {
 			new GuitarSpecialPastePane(chartData, charterFrame, chordTemplatesEditorTab, selectionManager, undoSystem,
-					chartTimeHandler.timeFractional(), (FullGuitarCopyData) fullCopy);
+					editPlace, chartTimeHandler.timeFractional(), (FullGuitarCopyData) fullCopy);
 			return;
 		}
 	}

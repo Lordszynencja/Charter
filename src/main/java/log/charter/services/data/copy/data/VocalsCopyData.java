@@ -9,6 +9,7 @@ import log.charter.data.song.position.FractionalPosition;
 import log.charter.data.types.PositionType;
 import log.charter.services.data.copy.data.positions.CopiedVocalPosition;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 @XStreamAlias("vocalsCopyData")
 public class VocalsCopyData implements ICopyData {
@@ -29,9 +30,10 @@ public class VocalsCopyData implements ICopyData {
 	}
 
 	@Override
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition basePosition) {
-		ICopyData.simplePasteFractional(chartData, selectionManager, PositionType.VOCAL, basePosition, vocals);
+		ICopyData.simplePasteFractional(chartData, selectionManager, editPlace, PositionType.VOCAL, basePosition,
+				vocals);
 	}
 
 }

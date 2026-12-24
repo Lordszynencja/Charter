@@ -16,17 +16,20 @@ import log.charter.gui.components.simple.FieldWithLabel.LabelPosition;
 import log.charter.gui.components.tabs.chordEditor.ChordTemplatesEditorTab;
 import log.charter.gui.components.tabs.selectionEditor.chords.ChordTemplateEditor;
 import log.charter.gui.components.utils.ComponentUtils;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class HandShapePane extends RowedDialog {
 	private static final long serialVersionUID = -4754359602173894487L;
 
-	private static ChordTemplate prepareTemplateFromData(final ChartData data, final HandShape handShape) {
+	private static ChordTemplate prepareTemplateFromData(final ChartData data, final EditPlace editPlace,
+			final HandShape handShape) {
 		return handShape.templateId == null ? new ChordTemplate()
-				: new ChordTemplate(data.currentArrangement().chordTemplates.get(handShape.templateId));
+				: new ChordTemplate(data.chordTemplates(editPlace).get(handShape.templateId));
 	}
 
-	private final ChartData data;
+	private final ChartData chartData;
 	private final ChordTemplatesEditorTab chordTemplatesEditorTab;
+	private final EditPlace editPlace;
 
 	private final HandShape handShape;
 	private final ChordTemplate template;
@@ -35,15 +38,17 @@ public class HandShapePane extends RowedDialog {
 	private FieldWithLabel<JCheckBox> arpeggio;
 	private FieldWithLabel<JCheckBox> forceArpeggioInRS;
 
-	public HandShapePane(final ChartData data, final CharterFrame frame,
-			final ChordTemplatesEditorTab chordTemplatesEditorTab, final HandShape handShape, final Runnable onCancel) {
+	public HandShapePane(final ChartData chartData, final CharterFrame frame,
+			final ChordTemplatesEditorTab chordTemplatesEditorTab, final EditPlace editPlace, final HandShape handShape,
+			final Runnable onCancel) {
 		super(frame, Label.HAND_SHAPE_PANE, inputSize * 30);
 
-		this.data = data;
+		this.chartData = chartData;
 		this.chordTemplatesEditorTab = chordTemplatesEditorTab;
+		this.editPlace = editPlace;
 
 		this.handShape = handShape;
-		template = prepareTemplateFromData(data, handShape);
+		template = prepareTemplateFromData(chartData, editPlace, handShape);
 
 		initChordTemplateEditor();
 
@@ -53,7 +58,7 @@ public class HandShapePane extends RowedDialog {
 		addForceArpeggioInRS();
 		addEditor();
 
-		final int rows = 11 + data.currentStrings();
+		final int rows = 11 + chartData.strings(editPlace);
 
 		addDefaultFinish(inputSize * rows, SaverWithStatus.defaultFor(this::saveAndExit),
 				SaverWithStatus.defaultFor(onCancel), true);
@@ -65,7 +70,7 @@ public class HandShapePane extends RowedDialog {
 
 	private void initChordTemplateEditor() {
 		editor = new ChordTemplateEditor(panel, true);
-		editor.init(data, frame, null, () -> template, this::onChordTemplateChange);
+		editor.init(chartData, frame, null, () -> template, this::onChordTemplateChange);
 	}
 
 	private void onArpeggioChanged(final boolean newArpeggio) {
@@ -116,7 +121,7 @@ public class HandShapePane extends RowedDialog {
 	}
 
 	private void saveAndExit() {
-		handShape.templateId = data.currentArrangement().getChordTemplateIdWithSave(template);
+		handShape.templateId = chartData.arrangement(editPlace).getChordTemplateIdWithSave(template);
 		chordTemplatesEditorTab.refreshTemplates();
 	}
 }

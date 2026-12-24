@@ -18,6 +18,7 @@ import log.charter.gui.panes.songEdits.HandShapePane;
 import log.charter.services.data.selection.ISelectionAccessor;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class HandShapesHandler {
 	private ChartData chartData;
@@ -26,16 +27,17 @@ public class HandShapesHandler {
 	private SelectionManager selectionManager;
 	private UndoSystem undoSystem;
 
-	public void markHandShape() {
-		final ISelectionAccessor<ChordOrNote> selectionAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		if (!selectionAccessor.isSelected()) {
+	public void markHandShape(final EditPlace editPlace) {
+		final ISelectionAccessor<ChordOrNote> selectionAccessor = selectionManager.accessor(editPlace,
+				PositionType.GUITAR_NOTE);
+		if (!selectionAccessor.isSelected(editPlace)) {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
-		final List<HandShape> handShapes = chartData.currentHandShapes();
-		final List<Selection<ChordOrNote>> selected = selectionAccessor.getSelected();
+		final List<HandShape> handShapes = chartData.handShapes(editPlace);
+		final List<Selection<ChordOrNote>> selected = selectionAccessor.getSelected(editPlace);
 		final ChordOrNote firstSelected = selected.get(0).selectable;
 
 		final IConstantFractionalPosition position = firstSelected.toFraction(chartData.beats());
@@ -54,17 +56,16 @@ public class HandShapesHandler {
 
 		ChordTemplate chordTemplate = new ChordTemplate();
 		if (selected.get(0).selectable.isChord()) {
-			chordTemplate = chartData.currentArrangement().chordTemplates
-					.get(selected.get(0).selectable.chord().templateId());
+			chordTemplate = chartData.chordTemplates(editPlace).get(selected.get(0).selectable.chord().templateId());
 		}
 
 		final HandShape handShape = new HandShape(position.position(), endPosition.position());
-		handShape.templateId = chartData.currentArrangement().getChordTemplateIdWithSave(chordTemplate);
+		handShape.templateId = chartData.arrangement(editPlace).getChordTemplateIdWithSave(chordTemplate);
 		chordTemplatesEditorTab.refreshTemplates();
 
 		handShapes.add(deleteFromId, handShape);
-		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, handShape, () -> {
-			undoSystem.undo();
+		new HandShapePane(chartData, charterFrame, chordTemplatesEditorTab, editPlace, handShape, () -> {
+			undoSystem.undo(editPlace);
 			undoSystem.removeRedo();
 			chordTemplatesEditorTab.refreshTemplates();
 		});

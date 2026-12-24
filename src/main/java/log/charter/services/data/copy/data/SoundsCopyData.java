@@ -22,6 +22,7 @@ import log.charter.data.types.PositionType;
 import log.charter.io.Logger;
 import log.charter.services.data.copy.data.positions.CopiedSound;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 @XStreamAlias("soundsCopyData")
 @XStreamInclude(CopiedSound.class)
@@ -45,11 +46,11 @@ public class SoundsCopyData implements ICopyData {
 	}
 
 	@Override
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition basePosition) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
 		final ImmutableBeatsMap beats = chartData.beats();
-		final List<ChordOrNote> sounds = chartData.currentSounds();
+		final List<ChordOrNote> sounds = chartData.sounds(editPlace);
 		final Set<ChordOrNote> positionsToSelect = new HashSet<>(this.sounds.size());
 
 		final Map<Integer, Integer> chordIdsMap = new HashMap<>();
@@ -93,6 +94,6 @@ public class SoundsCopyData implements ICopyData {
 		}
 
 		sounds.sort(IConstantFractionalPosition::compareTo);
-		selectionManager.addSelectionForPositions(PositionType.GUITAR_NOTE, positionsToSelect);
+		selectionManager.addSelectionForPositions(editPlace, PositionType.GUITAR_NOTE, positionsToSelect);
 	}
 }

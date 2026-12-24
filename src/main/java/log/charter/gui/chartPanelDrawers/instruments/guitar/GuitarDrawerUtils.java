@@ -9,7 +9,6 @@ import static log.charter.util.ScalingUtils.xToPosition;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiFunction;
 import java.util.function.ToIntFunction;
 
 import log.charter.data.ChartData;
@@ -24,6 +23,10 @@ import log.charter.services.data.ChartTimeHandler;
 import log.charter.util.CollectionUtils;
 
 public class GuitarDrawerUtils {
+	private static interface DataFunction<T> {
+		T apply(ChartPanel chartPanel, double time, HighwayDrawer drawer);
+	}
+
 	public static class ItemWithDrawingPosition<T> {
 		public final T item;
 		public final int x0;
@@ -37,7 +40,6 @@ public class GuitarDrawerUtils {
 	}
 
 	private ChartData chartData;
-	private ChartPanel chartPanel;
 	private ChartTimeHandler chartTimeHandler;
 
 	private <T extends IConstantFractionalPosition> ItemWithDrawingPosition<T> findPrevious(final double time,
@@ -69,8 +71,9 @@ public class GuitarDrawerUtils {
 		return new ItemWithDrawingPosition<>(item, x0, x1);
 	}
 
-	private <T extends IConstantFractionalPosition> ItemWithDrawingPosition<T> findNext(final double time,
-			final HighwayDrawer highwayDrawer, final List<T> items, final ToIntFunction<T> sizeGetter) {
+	private <T extends IConstantFractionalPosition> ItemWithDrawingPosition<T> findNext(final ChartPanel chartPanel,
+			final double time, final HighwayDrawer highwayDrawer, final List<T> items,
+			final ToIntFunction<T> sizeGetter) {
 		if (!highwayDrawer.supportsCurrentValues()) {
 			return null;
 		}
@@ -103,82 +106,87 @@ public class GuitarDrawerUtils {
 		return new ItemWithDrawingPosition<>(item, x0, x1);
 	}
 
-	private <T> T withTimeAndHighwayDrawer(final BiFunction<Double, HighwayDrawer, T> function) {
+	private <T> T withDefaultData(final ChartPanel chartPanel, final DataFunction<T> function) {
 		final Graphics2D g = (Graphics2D) chartPanel.getGraphics();
 		final double time = chartTimeHandler.time();
-		final int strings = chartData.currentStrings();
-		final HighwayDrawer highwayDrawer = HighwayDrawer.getHighwayDrawer(g, strings, time);
+		final int strings = chartData.strings(chartPanel.editPlace());
+		final HighwayDrawer highwayDrawer = HighwayDrawer.getHighwayDrawer(g,
+				chartData.arrangement(chartPanel.editPlace()).isBass(), strings, time);
 
-		return function.apply(time, highwayDrawer);
+		return function.apply(chartPanel, time, highwayDrawer);
 	}
 
-	public ItemWithDrawingPosition<EventPoint> findPreviousSection(final double time,
+	public ItemWithDrawingPosition<EventPoint> findPreviousSection(final ChartPanel chartPanel, final double time,
 			final HighwayDrawer highwayDrawer) {
 		return findPrevious(time, highwayDrawer,
-				filter(chartData.currentEventPoints(), eventPoint -> eventPoint.section != null),
+				filter(chartData.eventPoints(chartPanel.editPlace()), eventPoint -> eventPoint.section != null),
 				item -> highwayDrawer.getSizeOfSection(item.section).width);
 	}
 
-	public ItemWithDrawingPosition<EventPoint> findPreviousSection() {
-		return withTimeAndHighwayDrawer(this::findPreviousSection);
+	public ItemWithDrawingPosition<EventPoint> findPreviousSection(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findPreviousSection);
 	}
 
-	public ItemWithDrawingPosition<EventPoint> findNextSection(final double time, final HighwayDrawer highwayDrawer) {
-		return findNext(time, highwayDrawer,
-				filter(chartData.currentEventPoints(), eventPoint -> eventPoint.section != null),
-				item -> highwayDrawer.getSizeOfSection(item.section).width);
-	}
-
-	public ItemWithDrawingPosition<EventPoint> findNextSection() {
-		return withTimeAndHighwayDrawer(this::findNextSection);
-	}
-
-	public ItemWithDrawingPosition<EventPoint> findPreviousPhrase(final double time,
+	public ItemWithDrawingPosition<EventPoint> findNextSection(final ChartPanel chartPanel, final double time,
 			final HighwayDrawer highwayDrawer) {
-		return findPrevious(time, highwayDrawer, filter(chartData.currentEventPoints(), EventPoint::hasPhrase),
-				item -> {
+		return findNext(chartPanel, time, highwayDrawer,
+				filter(chartData.eventPoints(chartPanel.editPlace()), eventPoint -> eventPoint.section != null),
+				item -> highwayDrawer.getSizeOfSection(item.section).width);
+	}
+
+	public ItemWithDrawingPosition<EventPoint> findNextSection(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findNextSection);
+	}
+
+	public ItemWithDrawingPosition<EventPoint> findPreviousPhrase(final ChartPanel chartPanel, final double time,
+			final HighwayDrawer highwayDrawer) {
+		return findPrevious(time, highwayDrawer,
+				filter(chartData.eventPoints(chartPanel.editPlace()), EventPoint::hasPhrase), item -> {
 					final String phraseName = item.phrase;
-					final Phrase phraseInfo = chartData.currentArrangement().phrases.get(phraseName);
+					final Phrase phraseInfo = chartData.phrases(chartPanel.editPlace()).get(phraseName);
 					return highwayDrawer.getSizeOfPhrase(phraseInfo, phraseName).width;
 				});
 	}
 
-	public ItemWithDrawingPosition<EventPoint> findPreviousPhrase() {
-		return withTimeAndHighwayDrawer(this::findPreviousPhrase);
+	public ItemWithDrawingPosition<EventPoint> findPreviousPhrase(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findPreviousPhrase);
 	}
 
-	public ItemWithDrawingPosition<EventPoint> findNextPhrase(final double time, final HighwayDrawer highwayDrawer) {
-		return findNext(time, highwayDrawer, filter(chartData.currentEventPoints(), EventPoint::hasPhrase), item -> {
-			final String phraseName = item.phrase;
-			final Phrase phraseInfo = chartData.currentArrangement().phrases.get(phraseName);
-			return highwayDrawer.getSizeOfPhrase(phraseInfo, phraseName).width;
-		});
-	}
-
-	public ItemWithDrawingPosition<EventPoint> findNextPhrase() {
-		return withTimeAndHighwayDrawer(this::findNextPhrase);
-	}
-
-	public ItemWithDrawingPosition<ToneChange> findPreviousToneChange(final double time,
+	public ItemWithDrawingPosition<EventPoint> findNextPhrase(final ChartPanel chartPanel, final double time,
 			final HighwayDrawer highwayDrawer) {
-		final List<ToneChange> toneChanges = new ArrayList<>(chartData.currentToneChanges().size());
-		toneChanges.add(new ToneChange(new FractionalPosition(0), chartData.currentArrangement().startingTone));
-		toneChanges.addAll(chartData.currentToneChanges());
+		return findNext(chartPanel, time, highwayDrawer,
+				filter(chartData.eventPoints(chartPanel.editPlace()), EventPoint::hasPhrase), item -> {
+					final String phraseName = item.phrase;
+					final Phrase phraseInfo = chartData.phrases(chartPanel.editPlace()).get(phraseName);
+					return highwayDrawer.getSizeOfPhrase(phraseInfo, phraseName).width;
+				});
+	}
+
+	public ItemWithDrawingPosition<EventPoint> findNextPhrase(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findNextPhrase);
+	}
+
+	public ItemWithDrawingPosition<ToneChange> findPreviousToneChange(final ChartPanel chartPanel, final double time,
+			final HighwayDrawer highwayDrawer) {
+		final List<ToneChange> toneChanges = new ArrayList<>(chartData.toneChanges(chartPanel.editPlace()).size());
+		toneChanges.add(
+				new ToneChange(new FractionalPosition(0), chartData.arrangement(chartPanel.editPlace()).startingTone));
+		toneChanges.addAll(chartData.toneChanges(chartPanel.editPlace()));
 
 		return findPrevious(time, highwayDrawer, toneChanges, item -> highwayDrawer.getSizeOfTone(item.toneName).width);
 	}
 
-	public ItemWithDrawingPosition<ToneChange> findPreviousToneChange() {
-		return withTimeAndHighwayDrawer(this::findPreviousToneChange);
+	public ItemWithDrawingPosition<ToneChange> findPreviousToneChange(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findPreviousToneChange);
 	}
 
-	public ItemWithDrawingPosition<ToneChange> findNextToneChange(final double time,
+	public ItemWithDrawingPosition<ToneChange> findNextToneChange(final ChartPanel chartPanel, final double time,
 			final HighwayDrawer highwayDrawer) {
-		return findNext(time, highwayDrawer, chartData.currentToneChanges(),
+		return findNext(chartPanel, time, highwayDrawer, chartData.toneChanges(chartPanel.editPlace()),
 				item -> highwayDrawer.getSizeOfTone(item.toneName).width);
 	}
 
-	public ItemWithDrawingPosition<ToneChange> findNextToneChange() {
-		return withTimeAndHighwayDrawer(this::findNextToneChange);
+	public ItemWithDrawingPosition<ToneChange> findNextToneChange(final ChartPanel chartPanel) {
+		return withDefaultData(chartPanel, this::findNextToneChange);
 	}
 }

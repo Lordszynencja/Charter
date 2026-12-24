@@ -11,6 +11,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 
 import log.charter.data.config.ChartPanelColors.ColorLabel;
+import log.charter.gui.ChartPanel;
 import log.charter.gui.CharterFrame;
 import log.charter.services.CharterContext;
 import log.charter.services.CharterContext.Initiable;
@@ -30,6 +31,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 	private final InfoMenuHandler infoMenuHandler = new InfoMenuHandler();
 	private final ItemsMenuHandler itemsMenuHandler = new ItemsMenuHandler();
 	private final MusicMenuHandler musicMenuHandler = new MusicMenuHandler();
+	private final SecondViewMenuHandler secondViewMenuHandler = new SecondViewMenuHandler();
 	private final TempoMapMenuHandler tempoMapMenuHandler = new TempoMapMenuHandler();
 	private final VocalsMenuHandler vocalsMenuHandler = new VocalsMenuHandler();
 
@@ -38,6 +40,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 			editMenuHandler, //
 			musicMenuHandler, //
 			arrangementMenuHandler, //
+			secondViewMenuHandler, //
 			vocalsMenuHandler, //
 			itemsMenuHandler, //
 			guitarMenuHandler, //
@@ -53,6 +56,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 		charterContext.initObject(infoMenuHandler);
 		charterContext.initObject(itemsMenuHandler);
 		charterContext.initObject(musicMenuHandler);
+		charterContext.initObject(secondViewMenuHandler);
 		charterContext.initObject(tempoMapMenuHandler);
 		charterContext.initObject(vocalsMenuHandler);
 
@@ -78,5 +82,7 @@ public class CharterMenuBar extends JMenuBar implements Initiable {
 		removeAll();
 		menusToAdd.forEach(this::add);
 		validate();
+
+		ChartPanel.additionalPanels.forEach(ChartPanel::refreshMenu);
 	}
 }

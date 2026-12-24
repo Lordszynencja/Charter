@@ -50,8 +50,9 @@ public class SelectionBendEditor {
 	private int lastStringsAmount = InstrumentConfig.maxStrings;
 
 	private Selection<ChordOrNote> getCurrentSelection() {
-		final ISelectionAccessor<ChordOrNote> selectionAccessor = selectionManager.accessor(PositionType.GUITAR_NOTE);
-		return selectionAccessor.getSelected().get(0);
+		final ISelectionAccessor<ChordOrNote> selectionAccessor = selectionManager
+				.accessor(chartData.defaultEditPlace(), PositionType.GUITAR_NOTE);
+		return selectionAccessor.getSelected(chartData.defaultEditPlace()).get(0);
 	}
 
 	public SelectionBendEditor(final RowedPanel parent, final ChartData chartData,
@@ -113,7 +114,7 @@ public class SelectionBendEditor {
 
 	public void enableAndSelectStrings(final ChordOrNote sound) {
 		final boolean[] stringsForAction = new boolean[InstrumentConfig.maxStrings];
-		final int lowestString = sound.notesWithFrets(chartData.currentArrangement().chordTemplates)//
+		final int lowestString = sound.notesWithFrets(chartData.chordTemplates())//
 				.map(CommonNoteWithFret::string)//
 				.peek(string -> stringsForAction[string] = true)//
 				.collect(Collectors.minBy(Integer::compare)).get();
@@ -125,16 +126,16 @@ public class SelectionBendEditor {
 		strings.get(lowestString).setSelected(true);
 
 		if (sound.isNote()) {
-			bendEditorGraph.setNote(sound.note(), chartData.currentStrings());
+			bendEditorGraph.setNote(sound.note(), chartData.strings());
 			return;
 		} else {
-			bendEditorGraph.setChord(sound.chord(), lowestString, chartData.currentStrings());
+			bendEditorGraph.setChord(sound.chord(), lowestString, chartData.strings());
 		}
 	}
 
 	private void resetColors() {
-		if (lastStringsAmount != chartData.currentStrings()) {
-			lastStringsAmount = chartData.currentStrings();
+		if (lastStringsAmount != chartData.strings()) {
+			lastStringsAmount = chartData.strings();
 			final boolean[] stringsForAction = new boolean[InstrumentConfig.maxStrings];
 			for (int i = 0; i < lastStringsAmount; i++) {
 				stringsForAction[i] = true;
@@ -167,18 +168,18 @@ public class SelectionBendEditor {
 	}
 
 	private void onChangeBends(final int string, final List<BendValue> newBends) {
-		undoSystem.addUndo();
+		undoSystem.addUndo(chartData.defaultEditPlace());
 
 		final Selection<ChordOrNote> selection = getCurrentSelection();
 		selection.selectable.getString(string).ifPresent(note -> note.bendValues(newBends));
-		guitarSoundsStatusesHandler.updateLinkedNote(selection.id);
+		guitarSoundsStatusesHandler.updateLinkedNote(chartData.defaultEditPlace(), selection.id);
 	}
 
 	public void setVisibility(final boolean visibility) {
 		scrollPane.getHorizontalScrollBar().setUnitIncrement(25);
 		scrollPane.setVisible(visibility);
 		for (int i = 0; i < strings.size(); i++) {
-			strings.get(i).setVisible(visibility && i < chartData.currentStrings());
+			strings.get(i).setVisible(visibility && i < chartData.strings());
 		}
 	}
 

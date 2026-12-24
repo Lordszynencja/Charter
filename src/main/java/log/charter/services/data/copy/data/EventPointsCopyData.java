@@ -17,6 +17,7 @@ import log.charter.data.types.PositionType;
 import log.charter.io.Logger;
 import log.charter.services.data.copy.data.positions.CopiedEventPoint;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.util.collections.ArrayList2;
 
 @XStreamAlias("eventPointsCopyData")
@@ -41,15 +42,15 @@ public class EventPointsCopyData implements ICopyData {
 	}
 
 	@Override
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition position) {
-		paste(chartData, selectionManager, position, true, true, true);
+		paste(chartData, selectionManager, editPlace, position, true, true, true);
 	}
 
-	public void paste(final ChartData chartData, final SelectionManager selectionManager,
+	public void paste(final ChartData chartData, final SelectionManager selectionManager, final EditPlace editPlace,
 			final FractionalPosition basePosition, final boolean sections, final boolean phrases,
 			final boolean events) {
-		final Arrangement arrangement = chartData.currentArrangement();
+		final Arrangement arrangement = chartData.arrangement(editPlace);
 		if (phrases) {
 			for (final CopiedEventPoint arrangementEventsPoint : arrangementEventsPoints) {
 				final String phraseName = arrangementEventsPoint.phrase;
@@ -89,6 +90,6 @@ public class EventPointsCopyData implements ICopyData {
 			}
 		}
 
-		selectionManager.addSelectionForPositions(PositionType.EVENT_POINT, positionsToSelect);
+		selectionManager.addSelectionForPositions(editPlace, PositionType.EVENT_POINT, positionsToSelect);
 	}
 }

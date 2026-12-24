@@ -7,15 +7,7 @@ import static log.charter.data.config.Config.showChordIds;
 import static log.charter.data.config.GraphicalConfig.chartTextHeight;
 import static log.charter.data.config.GraphicalConfig.noteHeight;
 import static log.charter.data.config.GraphicalConfig.noteWidth;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.eventNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.fhpY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.getLaneY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesBottom;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.lanesTop;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.phraseNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.sectionNamesY;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.tailHeight;
-import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.toneChangeY;
+import static log.charter.gui.chartPanelDrawers.common.DrawerUtils.constants;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.CenteredTextWithBackgroundAndBorder.getExpectedSize;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.centeredImage;
 import static log.charter.gui.chartPanelDrawers.drawableShapes.DrawableShape.centeredTextWithBackground;
@@ -61,6 +53,7 @@ import log.charter.data.song.ToneChange;
 import log.charter.data.song.enums.Mute;
 import log.charter.data.song.notes.Chord;
 import log.charter.data.song.notes.ChordOrNote;
+import log.charter.gui.chartPanelDrawers.common.DrawerUtils.DrawerConstants;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData;
 import log.charter.gui.chartPanelDrawers.data.EditorNoteDrawingData.EditorBendValueDrawingData;
 import log.charter.gui.chartPanelDrawers.data.HighlightData.HighlightLine;
@@ -73,6 +66,7 @@ import log.charter.gui.chartPanelDrawers.drawableShapes.ShapeSize;
 import log.charter.gui.chartPanelDrawers.drawableShapes.StrokedTriangle;
 import log.charter.gui.chartPanelDrawers.drawableShapes.Text;
 import log.charter.gui.chartPanelDrawers.drawableShapes.TextWithBackground;
+import log.charter.services.editModes.EditMode;
 import log.charter.util.ImageUtils;
 import log.charter.util.RW;
 import log.charter.util.Utils;
@@ -104,6 +98,7 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 	protected final BufferedImage palmMuteImage;
 	protected final BufferedImage muteImage;
 
+	protected final DrawerConstants constants;
 	protected final int strings;
 	protected final int bendStepSize;
 	protected final double time;
@@ -125,7 +120,8 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	protected final Graphics2D g;
 
-	public DefaultHighwayDrawer(final Graphics2D g, final int strings, final double time) {
+	public DefaultHighwayDrawer(final Graphics2D g, final boolean bass, final int strings, final double time) {
+		constants = constants(EditMode.GUITAR, bass, strings);
 		this.strings = strings;
 		this.time = time;
 
@@ -134,13 +130,13 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 		noteAccentColors = new Color[strings];
 		noteTailColors = new Color[strings];
 		for (int i = 0; i < strings; i++) {
-			stringPositions[i] = getLaneY(getStringPosition(i, strings));
+			stringPositions[i] = constants.getLaneY(getStringPosition(i, strings));
 			noteColors[i] = getStringBasedColor(StringColorLabelType.NOTE, i, strings);
 			noteAccentColors[i] = getStringBasedColor(StringColorLabelType.NOTE_ACCENT, i, strings);
 			noteTailColors[i] = getStringBasedColor(StringColorLabelType.NOTE_TAIL, i, strings);
 		}
 
-		bendStepSize = tailHeight / 3;
+		bendStepSize = constants.tailHeight / 3;
 
 		fhpFont = defineFHPFont();
 		bendValueFont = defineBendFont();
@@ -220,7 +216,7 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	@Override
 	public void addSection(final SectionType section, final int x, final boolean highlight) {
-		final TextWithBackground text = new TextWithBackground(new Position2D(x, sectionNamesY), fhpFont,
+		final TextWithBackground text = new TextWithBackground(new Position2D(x, constants.sectionNamesY), fhpFont,
 				section.label.label(), ColorLabel.SECTION_NAME_BG, ColorLabel.BASE_DARK_TEXT);
 
 		addEventPointTextIfOnScreen(text);
@@ -230,23 +226,23 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 	public void addPhrase(final Phrase phrase, final String phraseName, final int x, final boolean highlight) {
 		final String phraseLabel = phraseName + " (" + phrase.maxDifficulty + ")"//
 				+ (phrase.solo ? "[Solo]" : "");
-		final TextWithBackground text = new TextWithBackground(new Position2D(x, phraseNamesY), fhpFont, phraseLabel,
-				ColorLabel.PHRASE_NAME_BG, ColorLabel.BASE_DARK_TEXT);
+		final TextWithBackground text = new TextWithBackground(new Position2D(x, constants.phraseNamesY), fhpFont,
+				phraseLabel, ColorLabel.PHRASE_NAME_BG, ColorLabel.BASE_DARK_TEXT);
 
 		addEventPointTextIfOnScreen(text);
 	}
 
 	private void addEvents(final List<EventType> events, final int x) {
 		final String eventsName = String.join(", ", map(events, event -> event.label));
-		final TextWithBackground text = new TextWithBackground(new Position2D(x, eventNamesY), fhpFont, eventsName,
-				ColorLabel.EVENT_BG, ColorLabel.BASE_DARK_TEXT);
+		final TextWithBackground text = new TextWithBackground(new Position2D(x, constants.eventNamesY), fhpFont,
+				eventsName, ColorLabel.EVENT_BG, ColorLabel.BASE_DARK_TEXT);
 
 		addEventPointTextIfOnScreen(text);
 	}
 
 	private void addEventPointBox(final int x, final ColorLabel color) {
-		final int top = sectionNamesY - 1;
-		final int bottom = lanesBottom + 1;
+		final int top = constants.sectionNamesY - 1;
+		final int bottom = constants.lanesBottom + 1;
 		final ShapePositionWithSize beatPosition = new ShapePositionWithSize(x - 1, top, 3, bottom - top);
 		selects.add(filledRectangle(beatPosition, color));
 	}
@@ -278,7 +274,7 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	@Override
 	public void addEventPointHighlight(final int x) {
-		selects.add(lineVertical(x, sectionNamesY, lanesBottom, ColorLabel.HIGHLIGHT));
+		selects.add(lineVertical(x, constants.sectionNamesY, constants.lanesBottom, ColorLabel.HIGHLIGHT));
 	}
 
 	@Override
@@ -286,8 +282,8 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 		final Color chordBoxColor = ColorLabel.CHORD_BOX.color();
 		final int x0 = x - noteWidth / 3;
 		final int x1 = x + noteWidth / 3;
-		final int y0 = lanesTop + noteHeight / 3;
-		final int y1 = lanesBottom - noteHeight / 3;
+		final int y0 = constants.lanesTop + noteHeight / 3;
+		final int y1 = constants.lanesBottom - noteHeight / 3;
 
 		final ShapePositionWithSize position = new ShapePositionWithSize(x0, y0, x1 - x0, y1 - y0);
 
@@ -425,8 +421,8 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 	}
 
 	protected IntRange getDefaultTailTopBottom(final int y) {
-		final int topY = y - tailHeight / 3;
-		final int bottomY = y + tailHeight / 3 + 1;
+		final int topY = y - constants.tailHeight / 3;
+		final int bottomY = y + constants.tailHeight / 3 + 1;
 		return new IntRange(topY, bottomY);
 	}
 
@@ -444,17 +440,17 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 			if (note.vibrato) {
 				final List<DrawableShape> shapes = new ArrayList<>();
 				final int vibratoSpeed = (int) (ZoomUtils.zoom * 100);
-				final int vibratoLineHeight = tailHeight / 2;
-				final int vibratoAmplitude = tailHeight - vibratoLineHeight - 1;
-				final int vibratoOffset = (vibratoAmplitude - tailHeight) / 2;
+				final int vibratoLineHeight = constants.tailHeight / 2;
+				final int vibratoAmplitude = constants.tailHeight - vibratoLineHeight - 1;
+				final int vibratoOffset = (vibratoAmplitude - constants.tailHeight) / 2;
 				for (int i = 0; i < note.length + 2; i++) {
 					final int segmentY = y
 							+ (int) (vibratoOffset - vibratoAmplitude * sin(i * Math.PI / vibratoSpeed) / 2);
 
 					shapes.add(lineVertical(note.x + i, segmentY, segmentY + vibratoLineHeight, color));
 				}
-				noteTails.add(clippedShapes(
-						new ShapePositionWithSize(note.x, y - tailHeight / 2, note.length, tailHeight), shapes));
+				noteTails.add(clippedShapes(new ShapePositionWithSize(note.x, y - constants.tailHeight / 2, note.length,
+						constants.tailHeight), shapes));
 			}
 			if (note.tremolo) {
 				int x = note.x + 40;
@@ -519,9 +515,9 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 		if (note.vibrato || note.tremolo) {
 			if (note.vibrato && note.tremolo) {
 				final int vibratoSpeed = (int) (ZoomUtils.zoom * 100);
-				final int vibratoLineHeight = tailHeight / 2;
-				final int vibratoAmplitude = tailHeight - vibratoLineHeight - 1;
-				final int vibratoOffset = (vibratoAmplitude - tailHeight) / 2;
+				final int vibratoLineHeight = constants.tailHeight / 2;
+				final int vibratoAmplitude = constants.tailHeight - vibratoLineHeight - 1;
+				final int vibratoOffset = (vibratoAmplitude - constants.tailHeight) / 2;
 				for (int i = 0; i < note.length + 2; i++) {
 					final int segmentY = y
 							+ (int) (vibratoOffset - vibratoAmplitude * sin(i * Math.PI / vibratoSpeed) / 2);
@@ -530,8 +526,8 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 				}
 
 				int fragmentX = x;
-				final int y0 = y + tailHeight / 4;
-				final int y1 = y + tailHeight / 2;
+				final int y0 = y + constants.tailHeight / 4;
+				final int y1 = y + constants.tailHeight / 2;
 				while (fragmentX <= x + length - 40) {
 					noteTails.add(filledPolygon(color, //
 							new Position2D(fragmentX, y), //
@@ -549,8 +545,8 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 			} else if (note.vibrato) {
 				final int vibratoSpeed = (int) (ZoomUtils.zoom * 100);
 				final int vibratoLineHeight = topBottom.max - topBottom.min;
-				final int vibratoAmplitude = tailHeight - vibratoLineHeight - 1;
-				final int vibratoOffset = (vibratoAmplitude - tailHeight) / 2;
+				final int vibratoAmplitude = constants.tailHeight - vibratoLineHeight - 1;
+				final int vibratoOffset = (vibratoAmplitude - constants.tailHeight) / 2;
 				for (int i = 0; i < note.length + 2; i++) {
 					final int segmentY = y
 							+ (int) (vibratoOffset - vibratoAmplitude * sin(i * Math.PI / vibratoSpeed) / 2);
@@ -559,10 +555,10 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 				}
 			} else {
 				int fragmentX = x;
-				final int y0 = y + tailHeight / 2;
-				final int y1 = y + tailHeight / 4;
-				final int y2 = y - tailHeight / 4;
-				final int y3 = y - tailHeight / 2;
+				final int y0 = y + constants.tailHeight / 2;
+				final int y1 = y + constants.tailHeight / 4;
+				final int y2 = y - constants.tailHeight / 4;
+				final int y3 = y - constants.tailHeight / 2;
 				while (fragmentX <= x + length - 40) {
 					noteTails.add(filledPolygon(color, //
 							new Position2D(fragmentX, y0), //
@@ -613,9 +609,9 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 			bendValue = new BigDecimal(InstrumentConfig.maxBendValue);
 		}
 
-		final int bendOffset = bendValue.multiply(new BigDecimal(tailHeight * 2 / 3))
+		final int bendOffset = bendValue.multiply(new BigDecimal(constants.tailHeight * 2 / 3))
 				.divide(new BigDecimal(InstrumentConfig.maxBendValue), RoundingMode.HALF_UP).intValue();
-		return y + tailHeight / 3 - bendOffset;
+		return y + constants.tailHeight / 3 - bendOffset;
 	}
 
 	private void addBendValueIcon(final int x, final int y, final BigDecimal bendValue, final boolean linked) {
@@ -730,12 +726,12 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	@Override
 	public void addChordName(final int x, final String chordName) {
-		chordNames
-				.add(new Text(new Position2D(x + 2, lanesBottom - 12), fretFont, chordName, ColorLabel.BASE_DARK_TEXT));
+		chordNames.add(new Text(new Position2D(x + 2, constants.lanesBottom - 12), fretFont, chordName,
+				ColorLabel.BASE_DARK_TEXT));
 	}
 
 	private void addNoteHighlight(final int x, final int length, final int string) {
-		final int y = getLaneY(getStringPosition(string, strings));
+		final int y = constants.getLaneY(getStringPosition(string, strings));
 
 		if (length > 0) {
 			final IntRange topBottom = getDefaultTailTopBottom(y);
@@ -763,17 +759,17 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 	}
 
 	protected void addFHPLine(final int x) {
-		fhps.add(lineVertical(x, fhpY, lanesBottom, ColorLabel.FHP));
+		fhps.add(lineVertical(x, constants.fhpY, constants.lanesBottom, ColorLabel.FHP));
 	}
 
 	protected void addFHPText(final FHP fhp, final int x) {
 		final String fhpText = fhp.width == 4 ? fhp.fret + "" : fhp.fret + " - " + fhp.topFret();
-		fhps.add(new Text(new Position2D(x + 4, fhpY + 1), fhpFont, fhpText, ColorLabel.FHP));
+		fhps.add(new Text(new Position2D(x + 4, constants.fhpY + 1), fhpFont, fhpText, ColorLabel.FHP));
 	}
 
 	protected void addFHPBox(final int x, final ColorLabel color) {
-		final int top = fhpY - 1;
-		final int bottom = lanesBottom + 1;
+		final int top = constants.fhpY - 1;
+		final int bottom = constants.lanesBottom + 1;
 		final ShapePositionWithSize fhpPosition = new ShapePositionWithSize(x - 1, top, 2, bottom - top);
 		selects.add(strokedRectangle(fhpPosition, color));
 	}
@@ -792,13 +788,14 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	@Override
 	public void addFHPHighlight(final int x) {
-		fhps.add(lineVertical(x, fhpY, lanesBottom, ColorLabel.HIGHLIGHT.color()));
+		fhps.add(lineVertical(x, constants.fhpY, constants.lanesBottom, ColorLabel.HIGHLIGHT.color()));
 	}
 
 	@Override
 	public void addHandShape(final int x, final int length, final boolean selected, final boolean highlighted,
 			final HandShape handShape, final ChordTemplate chordTemplate) {
-		final ShapePositionWithSize position = new ShapePositionWithSize(x, lanesBottom + 1, length, chartTextHeight);
+		final ShapePositionWithSize position = new ShapePositionWithSize(x, constants.lanesBottom + 1, length,
+				chartTextHeight);
 		final ColorLabel fillColor = chordTemplate.arpeggio ? ColorLabel.HAND_SHAPE_ARPEGGIO : ColorLabel.HAND_SHAPE;
 		handShapes.add(filledRectangle(position, fillColor));
 
@@ -816,35 +813,35 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 					: chordName + " [" + templateIdString + "]";
 		}
 		if (chordName != null) {
-			handShapes.add(new Text(new Position2D(x + 2, lanesBottom + 1), handShapesFont, chordName,
+			handShapes.add(new Text(new Position2D(x + 2, constants.lanesBottom + 1), handShapesFont, chordName,
 					ColorLabel.BASE_DARK_TEXT));
 		}
 	}
 
 	@Override
 	public void addHandShapeHighlight(final int x, final int length) {
-		final ShapePositionWithSize position = new ShapePositionWithSize(x, lanesBottom + 1, length - 1,
+		final ShapePositionWithSize position = new ShapePositionWithSize(x, constants.lanesBottom + 1, length - 1,
 				chartTextHeight - 1);
 		handShapes.add(strokedRectangle(position, ColorLabel.HIGHLIGHT));
 	}
 
 	private void addToneChangeBox(final int x, final ColorLabel color) {
-		final int top = toneChangeY - 1;
-		final int bottom = lanesBottom + 1;
+		final int top = constants.toneChangeY - 1;
+		final int bottom = constants.lanesBottom + 1;
 		final ShapePositionWithSize toneChangePosition = new ShapePositionWithSize(x - 1, top, 2, bottom - top);
 		toneChanges.add(strokedRectangle(toneChangePosition, color));
 	}
 
 	@Override
 	public void addTone(final String tone, final int x, final boolean highlighted) {
-		toneChanges.add(new TextWithBackground(new Position2D(x, toneChangeY), fhpFont, "" + tone,
+		toneChanges.add(new TextWithBackground(new Position2D(x, constants.toneChangeY), fhpFont, "" + tone,
 				ColorLabel.TONE_CHANGE, ColorLabel.BASE_TEXT));
 	}
 
 	@Override
 	public void addToneChange(final ToneChange toneChange, final int x, final boolean selected,
 			final boolean highlighted) {
-		toneChanges.add(lineVertical(x, toneChangeY, lanesBottom, ColorLabel.TONE_CHANGE));
+		toneChanges.add(lineVertical(x, constants.toneChangeY, constants.lanesBottom, ColorLabel.TONE_CHANGE));
 		addTone(toneChange.toneName, x, highlighted);
 
 		if (highlighted) {
@@ -856,7 +853,7 @@ public class DefaultHighwayDrawer implements HighwayDrawer {
 
 	@Override
 	public void addToneChangeHighlight(final int x) {
-		fhps.add(lineVertical(x, toneChangeY, lanesBottom, ColorLabel.HIGHLIGHT));
+		fhps.add(lineVertical(x, constants.toneChangeY, constants.lanesBottom, ColorLabel.HIGHLIGHT));
 	}
 
 	@Override

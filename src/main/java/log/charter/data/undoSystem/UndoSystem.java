@@ -7,14 +7,13 @@ import log.charter.gui.components.tabs.TextTab;
 import log.charter.gui.components.utils.TitleUpdater;
 import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.data.selection.SelectionManager;
-import log.charter.services.editModes.ModeManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class UndoSystem {
 	public static int nextId = 1;
 
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
-	private ModeManager modeManager;
 	private SelectionManager selectionManager;
 	private TitleUpdater titleUpdater;
 	private TextTab textTab;
@@ -23,8 +22,8 @@ public class UndoSystem {
 	private final LinkedList<UndoState> redo = new LinkedList<>();
 	private int savePosition = 0;
 
-	private UndoState createUndoState() {
-		return new BaseUndoState(chartTimeHandler, modeManager, chartData, textTab.getText());
+	private UndoState createUndoState(final EditPlace editPlace) {
+		return new BaseUndoState(chartData, chartTimeHandler, editPlace, textTab.getText());
 	}
 
 	public void addUndo(final UndoState undoState) {
@@ -39,11 +38,11 @@ public class UndoSystem {
 		titleUpdater.updateTitle();
 	}
 
-	public void addUndo() {
-		addUndo(createUndoState());
+	public void addUndo(final EditPlace editPlace) {
+		addUndo(createUndoState(editPlace));
 	}
 
-	public void undo() {
+	public void undo(final EditPlace editPlace) {
 		if (chartData.isEmpty) {
 			return;
 		}
@@ -54,11 +53,11 @@ public class UndoSystem {
 		selectionManager.clear();
 		savePosition--;
 		final UndoState lastUndo = undo.removeLast();
-		redo.add(lastUndo.undo(chartData, chartTimeHandler, textTab));
+		redo.add(lastUndo.undo(chartData, chartTimeHandler, textTab, editPlace));
 		titleUpdater.updateTitle();
 	}
 
-	public void redo() {
+	public void redo(final EditPlace editPlace) {
 		if (chartData.isEmpty) {
 			return;
 		}
@@ -68,7 +67,7 @@ public class UndoSystem {
 
 		selectionManager.clear();
 		savePosition++;
-		undo.add(redo.removeLast().undo(chartData, chartTimeHandler, textTab));
+		undo.add(redo.removeLast().undo(chartData, chartTimeHandler, textTab, editPlace));
 		titleUpdater.updateTitle();
 	}
 

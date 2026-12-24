@@ -130,7 +130,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 	}
 
 	public int preferredHeight() {
-		return fretStart + data.currentStrings() * inputSize * 5 / 4;
+		return fretStart + data.strings() * inputSize * 5 / 4;
 	}
 
 	private IntRange getFretsRange() {
@@ -289,8 +289,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 		pressMarks.add(filledRectangle(bottom, colorDark));
 
 		if (Config.showNoteNames) {
-			final int tone = SoundUtils.getSound(data.currentArrangement().tuning, data.currentArrangement().isBass(),
-					string, 0);
+			final int tone = SoundUtils.getSound(data.arrangement().tuning, data.arrangement().isBass(), string, 0);
 			final String toneName = SoundUtils.soundToSimpleName(tone, parentListenerAdded);
 			final Color toneColor = getStringBasedColor(StringColorLabelType.NOTE, string, strings);
 			pressMarks.add(new Text(new Position2D(fretPositions[0].position + diamondSize / 2,
@@ -314,8 +313,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 		}
 
 		if (Config.showNoteNames) {
-			final int tone = SoundUtils.getSound(data.currentArrangement().tuning, data.currentArrangement().isBass(),
-					string, fret);
+			final int tone = SoundUtils.getSound(data.arrangement().tuning, data.arrangement().isBass(), string, fret);
 			final String toneName = SoundUtils.soundToSimpleName(tone, parentListenerAdded);
 			final Color toneColor = getStringBasedColor(StringColorLabelType.NOTE, string, strings);
 			pressMarks.add(new Text(position.move(diamondSize, -diamondSize * 7 / 5), font, toneName, toneColor));
@@ -323,7 +321,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 	}
 
 	private void drawFretPressMarks(final Graphics2D g, final FretPosition[] fretPositions) {
-		final int strings = data.currentStrings();
+		final int strings = data.strings();
 		final int baseFret = fretPositions[0].fret;
 		final DrawableShapeList pressMarks = new DrawableShapeList();
 
@@ -418,7 +416,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 	}
 
 	private void updateMouseStringAndFret(final int x, final int y) {
-		final int strings = data.currentArrangement().tuning.strings();
+		final int strings = data.strings();
 
 		mouseString = null;
 		for (int i = 0; i < strings; i++) {
@@ -498,7 +496,7 @@ public class ChordTemplatePreview extends JComponent implements MouseListener, M
 	}
 
 	public void changeStringsAmount() {
-		final int strings = data.currentStrings();
+		final int strings = data.strings();
 		stringPositions = new int[strings];
 		for (int i = 0; i < strings; i++) {
 			stringPositions[getStringPosition(i, strings)] = fretStart + (i * 2 + 1) * inputSize * 5 / 8;

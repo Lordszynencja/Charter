@@ -14,24 +14,27 @@ import log.charter.gui.CharterFrame;
 import log.charter.gui.components.containers.ParamsPane;
 import log.charter.gui.components.utils.validators.IntValueValidator;
 import log.charter.gui.components.utils.validators.IntegerValueValidator;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class FHPPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
 
-	private final ChartData data;
+	private final ChartData chartData;
 	private final UndoSystem undoSystem;
+	private final EditPlace editPlace;
 
 	private final FHP fhp;
 
 	private Integer fret;
 	private int width;
 
-	public FHPPane(final ChartData data, final CharterFrame frame, final UndoSystem undoSystem, final FHP fhp,
-			final Runnable onCancel) {
+	public FHPPane(final ChartData chartData, final CharterFrame frame, final UndoSystem undoSystem,
+			final EditPlace editPlace, final FHP fhp, final Runnable onCancel) {
 		super(frame, Label.FHP_PANE, inputSize * 12);
 
-		this.data = data;
+		this.chartData = chartData;
 		this.undoSystem = undoSystem;
+		this.editPlace = editPlace;
 
 		this.fhp = fhp;
 
@@ -56,10 +59,10 @@ public class FHPPane extends ParamsPane {
 	}
 
 	private void saveAndExit() {
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 
 		if (fret == null) {
-			data.currentArrangementLevel().fhps.remove(fhp);
+			chartData.level(editPlace).fhps.remove(fhp);
 			return;
 		}
 

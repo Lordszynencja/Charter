@@ -19,6 +19,7 @@ import log.charter.gui.components.simple.TextInputWithValidation;
 import log.charter.services.data.fixers.ArrangementFixer;
 import log.charter.services.data.selection.Selection;
 import log.charter.services.data.selection.SelectionManager;
+import log.charter.services.editModes.EditMode.EditPlace;
 
 public class VocalPane extends ParamsPane {
 	private static final long serialVersionUID = -4754359602173894487L;
@@ -32,22 +33,25 @@ public class VocalPane extends ParamsPane {
 	private final CharterFrame frame;
 	private final SelectionManager selectionManager;
 	private final UndoSystem undoSystem;
+	private final EditPlace editPlace;
 
-	private VocalPane(final Label label, final ArrangementFixer arrangementFixer, final ChartData data,
-			final CharterFrame frame, final SelectionManager selectionManager, final UndoSystem undoSystem) {
-		super(frame, label, inputSize * 18);
+	private VocalPane(final Label label, final ArrangementFixer arrangementFixer, final ChartData chartData,
+			final CharterFrame charterFrame, final SelectionManager selectionManager, final UndoSystem undoSystem,
+			final EditPlace editPlace) {
+		super(charterFrame, label, inputSize * 18);
 
 		this.arrangementFixer = arrangementFixer;
-		this.data = data;
-		this.frame = frame;
+		data = chartData;
+		frame = charterFrame;
 		this.selectionManager = selectionManager;
 		this.undoSystem = undoSystem;
+		this.editPlace = editPlace;
 	}
 
 	public VocalPane(final IConstantFractionalPositionWithEnd position, final ArrangementFixer arrangementFixer,
 			final ChartData data, final CharterFrame frame, final SelectionManager selectionManager,
-			final UndoSystem undoSystem) {
-		this(Label.VOCAL_PANE_CREATION, arrangementFixer, data, frame, selectionManager, undoSystem);
+			final UndoSystem undoSystem, final EditPlace editPlace) {
+		this(Label.VOCAL_PANE_CREATION, arrangementFixer, data, frame, selectionManager, undoSystem, editPlace);
 
 		text = "";
 		wordPart = false;
@@ -57,8 +61,8 @@ public class VocalPane extends ParamsPane {
 	}
 
 	public VocalPane(final int id, final Vocal vocal, final ChartData data, final CharterFrame frame,
-			final SelectionManager selectionManager, final UndoSystem undoSystem) {
-		this(Label.VOCAL_PANE_EDIT, null, data, frame, selectionManager, undoSystem);
+			final SelectionManager selectionManager, final UndoSystem undoSystem, final EditPlace editPlace) {
+		this(Label.VOCAL_PANE_EDIT, null, data, frame, selectionManager, undoSystem, editPlace);
 
 		text = vocal.text();
 		wordPart = vocal.flag() == VocalFlag.WORD_PART;
@@ -68,9 +72,9 @@ public class VocalPane extends ParamsPane {
 	}
 
 	public VocalPane(final int id, final Vocal vocal, final ChartData data, final CharterFrame frame,
-			final SelectionManager selectionManager, final UndoSystem undoSystem,
+			final SelectionManager selectionManager, final UndoSystem undoSystem, final EditPlace editPlace,
 			final List<Selection<Vocal>> remainingVocals) {
-		this(Label.VOCAL_PANE_EDIT, null, data, frame, selectionManager, undoSystem);
+		this(Label.VOCAL_PANE_EDIT, null, data, frame, selectionManager, undoSystem, editPlace);
 
 		text = vocal.text();
 		wordPart = vocal.flag() == VocalFlag.WORD_PART;
@@ -115,12 +119,12 @@ public class VocalPane extends ParamsPane {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		selectionManager.clear();
 
-		final int vocalId = data.currentVocals().insertVocal(position, text, flag());
-		arrangementFixer.fixLengths(data.currentVocals().vocals);
-		selectionManager.addSelection(PositionType.VOCAL, vocalId);
+		final int vocalId = data.vocals(editPlace).insertVocal(position, text, flag());
+		arrangementFixer.fixLengths(data.vocals(editPlace).vocals);
+		selectionManager.addSelection(editPlace, PositionType.VOCAL, vocalId);
 	}
 
 	private void changeValues(final Vocal vocal) {
@@ -128,15 +132,15 @@ public class VocalPane extends ParamsPane {
 			return;
 		}
 
-		undoSystem.addUndo();
+		undoSystem.addUndo(editPlace);
 		vocal.flag(flag());
 		vocal.text(text);
 	}
 
 	private void saveAndExit(final int id, final Vocal vocal) {
 		if (text == null || "".equals(text)) {
-			undoSystem.addUndo();
-			data.currentVocals().removeNote(id);
+			undoSystem.addUndo(editPlace);
+			data.vocals(editPlace).removeNote(id);
 			selectionManager.clear();
 			return;
 		}
@@ -147,13 +151,13 @@ public class VocalPane extends ParamsPane {
 	private void showNewWindow(final List<Selection<Vocal>> remainingVocals) {
 		final Selection<Vocal> nextSelectedVocal = remainingVocals.remove(0);
 		new VocalPane(nextSelectedVocal.id, nextSelectedVocal.selectable, data, frame, selectionManager, undoSystem,
-				remainingVocals);
+				editPlace, remainingVocals);
 	}
 
 	private void saveAndExit(final int id, final Vocal vocal, final List<Selection<Vocal>> remainingVocals) {
 		if (text == null || "".equals(text)) {
-			undoSystem.addUndo();
-			data.currentVocals().removeNote(id);
+			undoSystem.addUndo(editPlace);
+			data.vocals(editPlace).removeNote(id);
 			return;
 		}
 

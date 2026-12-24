@@ -20,13 +20,13 @@ public class ClapsHandler {
 	private List<? extends IVirtualConstantPosition> getCurrentClapPositions() {
 		switch (modeManager.getMode()) {
 			case GUITAR:
-				return chartData.currentSounds();
+				return chartData.sounds();
 			case TEMPO_MAP:
 				return chartData.beats();
 			case SHOWLIGHTS:
 				return chartData.showlights();
 			case VOCALS:
-				return chartData.currentVocals().vocals;
+				return chartData.vocals().vocals;
 			default:
 				return new ArrayList<>();
 		}
