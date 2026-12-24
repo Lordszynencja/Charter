@@ -44,6 +44,11 @@ public class ExistingProjectImporter {
 			showPopup(charterFrame, Label.UNSUPPORTED_FILE_TYPE);
 			return null;
 		}
+		if (!projectFileChosen.canRead()) {
+			Logger.error("Can't read file " + projectFileChosen.getAbsolutePath());
+			showPopup(charterFrame, Label.MISSING_ARRANGEMENT_FILE, projectFileChosen.getAbsolutePath());
+			return null;
+		}
 
 		final ChartProject project;
 		try {
@@ -55,7 +60,8 @@ public class ExistingProjectImporter {
 			}
 		} catch (final Exception e) {
 			Logger.error("Error when reading project", e);
-			showPopup(charterFrame, Label.MISSING_ARRANGEMENT_FILE, projectFileChosen.getAbsolutePath());
+			showPopup(charterFrame, Label.PROJECT_FILE_READING_ERROR, projectFileChosen.getAbsolutePath(),
+					e.getLocalizedMessage());
 			return null;
 		}
 
