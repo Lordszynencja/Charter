@@ -11,6 +11,7 @@ import java.net.URI;
 import javax.swing.JMenu;
 
 import log.charter.CharterMain;
+import log.charter.data.config.Config;
 import log.charter.data.config.Localization;
 import log.charter.data.config.Localization.Label;
 import log.charter.gui.CharterFrame;
@@ -55,7 +56,8 @@ public class InfoMenuHandler extends CharterMenuHandler {
 			}
 
 			final String language = fileName.substring(0, fileName.lastIndexOf('.'));
-			languagesMenu.add(createItem(language, () -> Localization.changeLanguage(language, charterMenuBar)));
+			final String label = (language.equals(Config.language) ? "> " : "") + language;
+			languagesMenu.add(createItem(label, () -> Localization.changeLanguage(language, charterMenuBar)));
 		}
 
 		return languagesMenu;

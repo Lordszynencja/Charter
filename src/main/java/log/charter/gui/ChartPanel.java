@@ -237,7 +237,7 @@ public class ChartPanel extends JComponent implements Initiable {
 		}
 
 		arrangementDrawer.draw(this, g, time);
-		markerDrawer.draw(editPlace, g, time);
+		markerDrawer.draw(editPlace(), g, time);
 
 		if (mainPanel) {
 			helpTab.addFrameTime("2D editor");

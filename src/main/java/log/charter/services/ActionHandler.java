@@ -436,7 +436,7 @@ public class ActionHandler implements Initiable {
 		actionHandlers.put(Action.REMOVE_GRID_TRIPLET, this::removeGridTriplet);
 		actionHandlers.put(Action.SAVE_PROJECT, songFileHandler::save);
 		actionHandlers.put(Action.SAVE_PROJECT_AS, songFileHandler::saveAs);
-		actionWithEditPlaceHandlers.put(Action.SELECT_ALL, selectionManager::selectAll);
+		actionWithChartPanelHandlers.put(Action.SELECT_ALL, selectionManager::selectAll);
 		actionWithEditPlaceHandlers.put(Action.SELECT_LIKE, guitarSoundsHandler::selectLike);
 		actionWithEditPlaceHandlers.put(Action.SET_HAND_SHAPE_TEMPLATE_ON_CHORDS,
 				guitarSoundsHandler::setHandShapeTemplateOnChords);

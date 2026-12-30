@@ -7,7 +7,9 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.imageio.ImageIO;
@@ -55,8 +57,6 @@ public class Localization {
 		AUDIO("Audio"), //
 		AUDIO_STEM_NAME("Audio stem name:"), //
 		AUDIO_STEM_NAME_CANT_BE_EMPTY("Audio stem name can't be empty"), //
-		AUDIO_STEM_SETTINGS("Audio stem settings"), //
-		AUDIO_STEMS("Audio stems"), //
 		BACKUP_DELAY_S("Backup delay (s)"), //
 		BALANCE("Balance"), //
 		BAND_PASS("Band"), //
@@ -97,8 +97,8 @@ public class Localization {
 		CHARTER_WIKI("Charter wiki"), //
 		CHOOSE_COLOR_FOR("Choose color for %s"), //
 		CHORD_NAME_INCORRECT(
-				"Chord name %s seems to be incorrect or use symbols not allowed in the game (like M instead of Maj)"), //
-		CHORD_WITH_NOTE_TAILS("Chord with note tails without any techniques"), //
+				"Chord name '%s' seems to be incorrect or use symbols not allowed in the game (like M instead of Maj)"), //
+		CHORD_WITH_NOTE_TAILS("Chord with note tails without any techniques like tremolo or slide"), //
 		CHORD_WITH_SPLIT_AND_ONLY_BOX("Chord has both Split and Only box flags marked"), //
 		CLONE_ARRANGEMENT("Clone arrangement"), //
 		CLONE_VOCAL_PATH("Clone vocal path"), //
@@ -122,12 +122,8 @@ public class Localization {
 		COULDNT_LOAD_AUDIO("Couldn't load audio from %s, reason: %s"), //
 		COULDNT_PAN_AUDIO("Couldn't pan audio: %s"), //
 		COULDNT_READ_TXT("Couldn't import file %s, unrecognized format"), //
-		COULDNT_RUN_UPDATE_SCRIPT(
-				"Couldn't run update script, run the program as administrator, install update manually or install it in a different folder"), //
-		CREATE_DEFAULT_STRETCHES_IN_BACKGROUND("Create stretched audio in the background when new song is made"), //
 		CREATE_FHP_AUTOMATICALLY("Create FHP automatically"), //
 		CUT("Cut"), //
-		OPEN_CURRENT_SONG_FOLDER("Open current song folder"), //
 		CURRENT_SONG_FOLDER("Current song folder: %s"), //
 		DECREASE_LENGTH("Decrease length"), //
 		DECREASE_LENGTH_FAST("Decrease length fast"), //
@@ -198,7 +194,7 @@ public class Localization {
 		GRID_TYPE_NOTE_TOOLTIP("Grid will appear every 1/x note"), //
 		HALVING_BPM_MUST_START_ON_MEASURE_BEGINNING("You can only halve BPM from the beginning of a measure"), //
 		HALVING_BPM_UNEVEN_BEATS_IN_MEASURE("Uneven beats count, can't halve BPM"), //
-		HAMMER_ON_ON_FRET_ZERO("Hammer on on fret zero"), //
+		HAMMER_ON_ON_FRET_ZERO("Hammer on on empty string"), //
 		HIGH_PASS("High"), //
 		HIGH_PASS_SETTINGS("High pass settings"), //
 		HIGH_PASS_TOOLTIP(
@@ -254,8 +250,8 @@ public class Localization {
 		NEW_PROJECT_RS_XML("Project from RS XML"), //
 		NEW_PROJECT_GP7("Project from GP7+ file"), //
 		NEW_VERSION("New version"), //
-		NEW_VERSION_AVAILABLE_DOWNLOAD("New version %s is available, you are on %s, open the download page?"), //
-		NEW_VERSION_AVAILABLE_UPDATE("New version %s is available, you are on %s, download the update?"), //
+		NEW_VERSION_AVAILABLE_DOWNLOAD("New update %s -> %s is available, open the download page?"), //
+		NEW_VERSION_AVAILABLE_UPDATE("New update %s -> %s is available, download the update?"), //
 		NEW_VOCAL_PATH("New vocal path..."), //
 		NEXT_BEAT("Next beat"), //
 		NEXT_GRID_POSITION("Next grid position"), //
@@ -274,7 +270,6 @@ public class Localization {
 		NOTE_IN_WRONG_FHP("Note in wrong FHP"), //
 		NOTE_SLIDE_FROM_OPEN_STRING("Slide starts on open string"), //
 		NOTE_SLIDE_NOT_LINKED("Pitched note slide is not linked to next note"), //
-		NOTE_SLIDES_INTO_CHORD("Note slide ends on a chord, should end on note"), //
 		NOTE_SLIDES_INTO_WRONG_FRET("Note slide ends on a different fret than next note on string %d"), //
 		NOTE_SLIDE_ENDS_ON_DIFFERENT_FINGER("Note slide ends on different finger on string %d"), //
 		NOTE_STRING_SELECTION_OPERATIONS("Note string selection operations"), //
@@ -291,6 +286,7 @@ public class Localization {
 		NUMBER_8("Number 8"), //
 		NUMBER_9("Number 9"), //
 		OFFSET_MS_FIELD("Offset (ms):"), //
+		OPEN_CURRENT_SONG_FOLDER("Open current song folder"), //
 		OPEN_LAST_PROJECT("Open last project..."), //
 		OPEN_PROJECT("Open project"), //
 		OVERLAPPING_EVENT_POINT("Overlapping event point"), //
@@ -942,16 +938,22 @@ public class Localization {
 
 	public static final String languagesFolder = new File(RW.getJarDirectory(), "languages").getAbsolutePath();
 
-	private static Map<String, String> labels;
+	private static Map<String, String> labels = new HashMap<>();
+
+	private static void writeToLanguageFile(final String languageName) {
+		final List<String> lines = new ArrayList<>(Label.values().length);
+		for (final Label label : Label.values()) {
+			lines.add(label.name() + "=" + label.label());
+		}
+		lines.sort(null);
+
+		RW.write(new File(languagesFolder, languageName + ".txt"), String.join("\n", lines));
+	}
 
 	public static void init() {
-		final StringBuilder localizationFileBuilder = new StringBuilder();
-		for (final Label label : Label.values()) {
-			localizationFileBuilder.append(label.name()).append('=').append(label.defaultLabel).append('\n');
-		}
-		RW.write(new File(languagesFolder, "English.txt"), localizationFileBuilder.toString());
-
+		writeToLanguageFile("English");
 		readLocalizationFile();
+		writeToLanguageFile(Config.language);
 	}
 
 	private static void readLocalizationFile() {

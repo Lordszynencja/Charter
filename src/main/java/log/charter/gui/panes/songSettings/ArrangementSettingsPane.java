@@ -81,7 +81,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		this.arrangementFixer = arrangementFixer;
 		this.charterMenuBar = charterMenuBar;
 		this.chartData = chartData;
-		this.charterFrame = frame;
+		charterFrame = frame;
 		this.selectionManager = selectionManager;
 
 		final Arrangement arrangement = chartData.arrangement();
@@ -188,11 +188,11 @@ public class ArrangementSettingsPane extends ParamsPane {
 
 	private void addArrangmentType(final AtomicInteger row) {
 		final CharterSelect<ArrangementType> input = new CharterSelect<>(ArrangementType.values(), arrangementType,
-				v -> v.name(), this::setArrangementType);
+				v -> v.label.label(), this::setArrangementType);
 		setDefaultFontSize(input);
 
 		addLabel(row.get(), inputSize, Label.ARRANGEMENT_OPTIONS_TYPE, 0);
-		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 5, inputSize);
+		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 8, inputSize);
 	}
 
 	private void setArrangementSubtype(final ArrangementSubtype newArrangementSubtype) {
@@ -205,7 +205,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		setDefaultFontSize(input);
 
 		addLabel(row.get(), inputSize, Label.ARRANGEMENT_OPTIONS_SUBTYPE, 0);
-		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 5, inputSize);
+		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 8, inputSize);
 	}
 
 	private void updateTuningsList() {
@@ -361,8 +361,15 @@ public class ArrangementSettingsPane extends ParamsPane {
 
 		ignoreEvents = true;
 
-		updateTuningsList();
-		tuningSelect.setSelectedIndex(tuning.tuningType.ordinal());
+		final int[] tuningValues = new int[tuning.strings()];
+		for (int i = 0; i < tuningValues.length; i++) {
+			tuningValues[i] = Integer.valueOf(tuningInputs.get(i).getText());
+		}
+
+		final TuningType tuningType = TuningType.fromTuning(tuningValues,
+				TuningType.getTuningTypesAvailable(arrangementType.isBass(tuning.strings()), tuning.strings()));
+		tuning = new Tuning(tuningType, tuning.strings(), tuningValues);
+		tuningSelect.setSelectedValue(tuning.tuningType);
 		final boolean bass = arrangementType.isBass(tuning.strings());
 		final int distanceFromC0 = newValue + getStringDistanceFromC0(string, tuning.strings(), bass);
 		tuningLabels.get(string).setText(soundToFullName(distanceFromC0, newValue > 0));
