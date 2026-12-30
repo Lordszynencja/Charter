@@ -30,7 +30,6 @@ import log.charter.services.data.ChartTimeHandler;
 import log.charter.services.editModes.EditMode;
 import log.charter.services.editModes.EditMode.EditPlace;
 import log.charter.services.mouseAndKeyboard.ChartPanelMouseButtonPressReleaseHandler.MouseButtonPressReleaseData;
-import log.charter.services.mouseAndKeyboard.ChartPanelMouseHandler;
 import log.charter.util.CollectionUtils;
 
 public class SelectionManager implements Initiable {
@@ -45,7 +44,6 @@ public class SelectionManager implements Initiable {
 	private ChartData chartData;
 	private ChartTimeHandler chartTimeHandler;
 	private CurrentSelectionEditor currentSelectionEditor;
-	private ChartPanelMouseHandler mouseHandler;
 
 	private EditPlace selectPlace = new EditPlace();
 	private final Map<PositionType, SelectionList<?, ?, ?>> selectionLists = new HashMap<>();
@@ -280,7 +278,9 @@ public class SelectionManager implements Initiable {
 		return new NoneSelectionAccessor<T>();
 	}
 
-	public void selectAll(final EditPlace editPlace) {
+	public void selectAll(final ChartPanel chartPanel) {
+		final EditPlace editPlace = chartPanel.editPlace();
+
 		PositionType positionTypeToSelect = selectedTypeWithEmpty(editPlace);
 		if (positionTypeToSelect == PositionType.NONE) {
 			positionTypeToSelect = switch (editPlace.editMode) {
@@ -292,7 +292,7 @@ public class SelectionManager implements Initiable {
 						yield positionType;
 					}
 
-					positionType = mouseHandler.getMouseHoverPositionType();
+					positionType = chartPanel.mouseHandler.getMouseHoverPositionType();
 					yield positionType == PositionType.NONE ? PositionType.GUITAR_NOTE : positionType;
 				}
 				default -> PositionType.NONE;
