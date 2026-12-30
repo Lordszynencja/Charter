@@ -188,11 +188,11 @@ public class ArrangementSettingsPane extends ParamsPane {
 
 	private void addArrangmentType(final AtomicInteger row) {
 		final CharterSelect<ArrangementType> input = new CharterSelect<>(ArrangementType.values(), arrangementType,
-				v -> v.name(), this::setArrangementType);
+				v -> v.label.label(), this::setArrangementType);
 		setDefaultFontSize(input);
 
 		addLabel(row.get(), inputSize, Label.ARRANGEMENT_OPTIONS_TYPE, 0);
-		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 5, inputSize);
+		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 8, inputSize);
 	}
 
 	private void setArrangementSubtype(final ArrangementSubtype newArrangementSubtype) {
@@ -205,7 +205,7 @@ public class ArrangementSettingsPane extends ParamsPane {
 		setDefaultFontSize(input);
 
 		addLabel(row.get(), inputSize, Label.ARRANGEMENT_OPTIONS_SUBTYPE, 0);
-		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 5, inputSize);
+		add(input, inputSize * 15 / 2, getY(row.getAndIncrement()), inputSize * 8, inputSize);
 	}
 
 	private void updateTuningsList() {

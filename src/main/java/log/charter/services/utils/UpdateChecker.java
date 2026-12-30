@@ -78,7 +78,7 @@ public class UpdateChecker {
 
 	private void informUserAboutNewVersion(final String newVersion) {
 		final ConfirmAnswer answer = ComponentUtils.askYesNo(charterFrame, Label.NEW_VERSION,
-				Label.NEW_VERSION_AVAILABLE_DOWNLOAD, newVersion, CharterMain.VERSION);
+				Label.NEW_VERSION_AVAILABLE_DOWNLOAD, CharterMain.VERSION, newVersion);
 
 		if (answer != ConfirmAnswer.YES) {
 			return;
@@ -93,7 +93,7 @@ public class UpdateChecker {
 
 	private void informUserAboutNewVersionWithUpdate(final String newVersion) {
 		final ConfirmAnswer answer = ComponentUtils.askYesNo(charterFrame, Label.NEW_VERSION,
-				Label.NEW_VERSION_AVAILABLE_UPDATE, newVersion, CharterMain.VERSION);
+				Label.NEW_VERSION_AVAILABLE_UPDATE, CharterMain.VERSION, newVersion);
 
 		if (answer != ConfirmAnswer.YES) {
 			return;

@@ -105,8 +105,9 @@ public class ErrorsTab extends RowedPanel implements ComponentListener {
 
 	private void setColumnWidth(final int column, final int width) {
 		errorsTable.getColumnModel().getColumn(column).setPreferredWidth(width);
-		errorsTable.getColumnModel().getColumn(column).setMinWidth(width);
-		errorsTable.getColumnModel().getColumn(column).setMaxWidth(width);
+		errorsTable.getColumnModel().getColumn(column).setMinWidth(GraphicalConfig.inputSize);
+		errorsTable.getColumnModel().getColumn(column)
+				.setMaxWidth(errorsTable.getWidth() - GraphicalConfig.inputSize * 2);
 		errorsTable.getColumnModel().getColumn(column).setWidth(width);
 	}
 
